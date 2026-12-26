@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kalandurai-backend
+  labels:
+    app: kalandurai-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kalandurai-backend
+  template:
+    metadata:
+      labels:
+        app: kalandurai-backend
+    spec:
+      containers:
+      - name: backend
+        image: kalandurai/backend:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: kalandurai-config
+        - secretRef:
+            name: kalandurai-secrets
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 20
+          periodSeconds: 30
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          failureThreshold: 30

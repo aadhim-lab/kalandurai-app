@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kalandurai-admin
+  labels:
+    app: kalandurai-admin
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kalandurai-admin
+  template:
+    metadata:
+      labels:
+        app: kalandurai-admin
+    spec:
+      containers:
+      - name: admin
+        image: kalandurai/admin:latest
+        ports:
+        - containerPort: 80
+        envFrom:
+        - configMapRef:
+            name: kalandurai-config
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 30

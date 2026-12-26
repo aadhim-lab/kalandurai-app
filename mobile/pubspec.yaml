@@ -1,0 +1,29 @@
+name: kalandurai_mobile
+publish_to: 'none'
+description: Kalandurai video meeting mobile application
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^0.13.5
+  shared_preferences: ^2.2.2
+  livekit_client: ^1.0.0
+  image_picker: ^1.0.4
+  flutter_local_notifications: ^9.7.0
+  provider: ^6.1.1
+  intl: ^0.18.1
+  uuid: ^3.0.7
+  flutter_svg: ^2.0.5
+  cached_network_image: ^3.2.3
+  
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+
+  
