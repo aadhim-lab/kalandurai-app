@@ -7,7 +7,7 @@ const { validateUser, validateJoinMeeting } = require('../middleware/validationM
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const register = async (req, res) => {
+const registerHandler = async (req, res) => {
   try {
     const user = await registerUser(req.body);
     res.status(201).json({ message: 'User registered successfully', user });
@@ -21,7 +21,7 @@ const register = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const login = async (req, res) => {
+const loginHandler = async (req, res) => {
   try {
     const { email, password } = req.body;
     const tokens = await loginUser(email, password);
@@ -36,7 +36,7 @@ const login = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const setupMFA = async (req, res) => {
+const setupMFAHandler = async (req, res) => {
   try {
     const { userId } = req.user;
     const mfaData = await setupMFA(userId);
@@ -51,7 +51,7 @@ const setupMFA = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const verifyMFA = async (req, res) => {
+const verifyMFAHandler = async (req, res) => {
   try {
     const { userId } = req.user;
     const { token } = req.body;
@@ -67,7 +67,7 @@ const verifyMFA = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const resetPassword = async (req, res) => {
+const resetPasswordHandler = async (req, res) => {
   try {
     const { email } = req.body;
     await resetPassword(email);
@@ -78,9 +78,9 @@ const resetPassword = async (req, res) => {
 };
 
 module.exports = {
-  register,
-  login,
-  setupMFA,
-  verifyMFA,
-  resetPassword
+  registerHandler,
+  loginHandler,
+  setupMFAHandler,
+  verifyMFAHandler,
+  resetPasswordHandler
 };

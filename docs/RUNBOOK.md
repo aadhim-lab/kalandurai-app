@@ -1,35 +1,58 @@
-# Runbook for Kalandurai v2
+# Runbook: Kalandurai v2
 
 ## Deployment
 
-To deploy Kalandurai v2, follow these steps:
-1. Set up the environment variables in the `.env.example` file with the appropriate values.
-2. Build the Docker images for the backend, admin web app, and public website using the provided Dockerfiles.
-3. Deploy the Docker images to the Kubernetes cluster using the provided Kubernetes manifests.
-4. Configure the LiveKit integration by providing the necessary credentials in the environment variables.
+### Prerequisites
+- PostgreSQL database
+- LiveKit media server (LiveKit Cloud or self-hosted)
+- Kubernetes cluster
+- AWS or Google Cloud for hosting
+
+### Steps
+1. Set up environment variables in `.env.example` and `.env.production`.
+2. Build and push Docker images using the CI/CD pipeline.
+3. Deploy backend, admin, and public services using Kubernetes manifests.
+4. Configure ingress and load balancer for public access.
+5. Verify health checks for backend, admin, and public services.
 
 ## Backup
 
-To back up the data for Kalandurai v2:
-1. Use the PostgreSQL backup tools to back up the database.
-2. Ensure that all configuration files and environment variables are backed up separately.
+### Database Backup
+1. Use PostgreSQL tools to back up the database.
+2. Store backups in a secure location.
+
+### LiveKit Backup
+1. Ensure LiveKit media server is backed up separately.
+2. Follow LiveKit documentation for backup procedures.
 
 ## Restore
 
-To restore the data for Kalandurai v2:
-1. Restore the PostgreSQL database from the backup.
-2. Reconfigure the environment variables and configuration files as needed.
+### Database Restore
+1. Restore the PostgreSQL database from the latest backup.
+2. Verify data integrity and consistency.
+
+### LiveKit Restore
+1. Restore LiveKit media server from the latest backup.
+2. Ensure media server is configured correctly.
 
 ## Rollback
 
-To rollback Kalandurai v2 to a previous version:
-1. Use the version control system to checkout the previous version of the code.
-2. Rebuild and redeploy the Docker images for the backend, admin web app, and public website.
-3. Ensure that the environment variables and configuration files are set to the previous version.
+### Rollback Plan
+1. Use versioned Docker images from the container registry.
+2. Roll back Kubernetes deployments to a previous version.
+3. Verify that the rollback is successful and the system is stable.
 
 ## Monitoring
 
-To monitor Kalandurai v2:
-1. Use the health check endpoints provided in the backend and admin web app.
-2. Monitor the logs for any errors or issues.
-3. Use the audit log feature to track admin actions and system events.
+### Health Checks
+- Backend: `http://kalandurai-backend:3000/health`
+- Admin: `http://kalandurai-admin:80/health`
+- Public: `http://kalandurai-public:80/health`
+
+### Logs
+- Monitor logs for backend, admin, and public services.
+- Use Kubernetes logging tools for centralized logging.
+
+### Metrics
+- Use Prometheus and Grafana for monitoring system metrics.
+- Set up alerts for critical metrics like CPU, memory, and network usage.

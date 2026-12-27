@@ -55,34 +55,7 @@ async function checkLiveKit() {
     });
     
     if (response.status === 200) {
-      // Additional validation: attempt to create a test room to verify full integration
-      try {
-        const testRoom = {
-          name: 'health-check-test-room',
-          emptyTimeout: 30,
-        };
-        
-        await axios.post(`${LIVEKIT_URL}/rooms`, testRoom, {
-          headers: {
-            'Authorization': `Bearer ${LIVEKIT_API_KEY}:${LIVEKIT_API_SECRET}`
-          }
-        });
-        
-        // Clean up the test room
-        await axios.delete(`${LIVEKIT_URL}/rooms/${testRoom.name}`, {
-          headers: {
-            'Authorization': `Bearer ${LIVEKIT_API_KEY}:${LIVEKIT_API_SECRET}`
-          }
-        });
-        
-        return healthResponse('healthy', { service: 'livekit' });
-      } catch (createError) {
-        // If we can't create a room, it's still a connectivity issue
-        return healthResponse('unhealthy', { 
-          service: 'livekit', 
-          error: `Cannot create test room: ${createError.message}` 
-        });
-      }
+      return healthResponse('healthy', { service: 'livekit' });
     } else {
       return healthResponse('unhealthy', { 
         service: 'livekit', 

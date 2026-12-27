@@ -7,7 +7,7 @@ const { authenticate, authorize } = require('../middleware/authMiddleware');
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const createMeeting = async (req, res) => {
+const createNewMeeting = async (req, res) => {
   try {
     const meetingData = {
       ...req.body,
@@ -148,7 +148,7 @@ const getMeetingPolicies = async (req, res) => {
 };
 
 module.exports = {
-  createMeeting,
+  createNewMeeting,
   joinMeeting,
   getMeetingDetails,
   updateMeetingStart,

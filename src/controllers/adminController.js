@@ -8,7 +8,7 @@ const { validateAdminUserUpdate, validateAuditLogQuery } = require('../middlewar
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getAllUsers = async (req, res) => {
+const getAllUsersHandler = async (req, res) => {
   try {
     const users = await getAllUsers();
     res.json(users);
@@ -22,7 +22,7 @@ const getAllUsers = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getUserById = async (req, res) => {
+const getUserByIdHandler = async (req, res) => {
   try {
     const user = await getUserById(req.params.id);
     res.json(user);
@@ -36,7 +36,7 @@ const getUserById = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const updateUserRole = async (req, res) => {
+const updateUserRoleHandler = async (req, res) => {
   try {
     const updatedUser = await updateUserRole(req.params.userId, req.body.role_id);
     res.json(updatedUser);
@@ -50,7 +50,7 @@ const updateUserRole = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const deactivateUser = async (req, res) => {
+const deactivateUserHandler = async (req, res) => {
   try {
     const updatedUser = await deactivateUser(req.params.userId);
     res.json(updatedUser);
@@ -64,7 +64,7 @@ const deactivateUser = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const activateUser = async (req, res) => {
+const activateUserHandler = async (req, res) => {
   try {
     const updatedUser = await activateUser(req.params.userId);
     res.json(updatedUser);
@@ -78,7 +78,7 @@ const activateUser = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getAllMeetings = async (req, res) => {
+const getAllMeetingsHandler = async (req, res) => {
   try {
     const meetings = await getAllMeetings();
     res.json(meetings);
@@ -92,7 +92,7 @@ const getAllMeetings = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getMeetingDetails = async (req, res) => {
+const getMeetingDetailsHandler = async (req, res) => {
   try {
     const meeting = await getMeetingDetails(req.params.id);
     res.json(meeting);
@@ -106,7 +106,7 @@ const getMeetingDetails = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getUsageReport = async (req, res) => {
+const getUsageReportHandler = async (req, res) => {
   try {
     const { start_date, end_date } = req.query;
     const report = await getUsageReport(new Date(start_date), new Date(end_date));
@@ -121,7 +121,7 @@ const getUsageReport = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getMeetingPolicies = async (req, res) => {
+const getMeetingPoliciesHandler = async (req, res) => {
   try {
     const policies = await getMeetingPolicies();
     res.json(policies);
@@ -135,7 +135,7 @@ const getMeetingPolicies = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const updateMeetingPolicy = async (req, res) => {
+const updateMeetingPolicyHandler = async (req, res) => {
   try {
     const updatedPolicy = await updateMeetingPolicy(req.params.name, req.body.value);
     res.json(updatedPolicy);
@@ -145,14 +145,14 @@ const updateMeetingPolicy = async (req, res) => {
 };
 
 module.exports = {
-  getAllUsers,
-  getUserById,
-  updateUserRole,
-  deactivateUser,
-  activateUser,
-  getAllMeetings,
-  getMeetingDetails,
-  getUsageReport,
-  getMeetingPolicies,
-  updateMeetingPolicy
+  getAllUsersHandler,
+  getUserByIdHandler,
+  updateUserRoleHandler,
+  deactivateUserHandler,
+  activateUserHandler,
+  getAllMeetingsHandler,
+  getMeetingDetailsHandler,
+  getUsageReportHandler,
+  getMeetingPoliciesHandler,
+  updateMeetingPolicyHandler
 };
