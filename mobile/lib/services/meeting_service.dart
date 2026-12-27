@@ -1,86 +1,57 @@
 import 'dart:convert';
-import 'package:kalandurai_mobile/services/api_client.dart';
+import 'package:http/http.dart' as http;
+import 'package:kalandurai_mobile/models/meeting.dart';
 
-abstract class MeetingService {
-  static Future<Map<String, dynamic>?> createMeeting(Map<String, dynamic> meetingData) async {
+/// Service for handling meeting-related operations
+
+class MeetingService {
+  static const String _baseUrl = String.fromEnvironment('BACKEND_URL', defaultValue: 'http://localhost:3000');
+
+  /// Fetches a meeting by its ID
+  static Future<Meeting?> getMeetingById(String meetingId) async {
     try {
-      final response = await ApiClient.post('/meetings', meetingData);
+      final response = await http.get(
+        Uri.parse('$_baseUrl/meetings/$meetingId'),
+        headers: {'Content-Type': 'application/json'},
+      );
 
-      if (response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        return {'success': true, 'meeting': data};
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data = json.decode(response.body);
+        return Meeting.fromJson(data);
       } else {
-        final errorData = jsonDecode(response.body);
-        return {'success': false, 'error': errorData['message'] ?? 'Failed to create meeting'};
+        return null;
       }
     } catch (e) {
-      return {'success': false, 'error': 'Network error. Please try again.'};
+      print('Error fetching meeting: $e');
+      return null;
     }
   }
 
-  static Future<Map<String, dynamic>?> joinMeeting(String meetingId, String passcode) async {
+  /// Gets a LiveKit token for joining a meeting
+  static Future<String?> getLiveKitToken({
+    required String meetingId,
+    required String userId,
+  }) async {
     try {
-      final response = await ApiClient.post('/meetings/join', {
-        'meeting_id': meetingId,
-        'passcode': passcode,
-      });
+      final response = await http.post(
+        Uri.parse('$_baseUrl/meetings/$meetingId/token'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'userId': userId,
+        }),
+      );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return {'success': true, 'meeting': data};
+        final Map<String, dynamic> data = json.decode(response.body);
+        return data['token'];
       } else {
-        final errorData = jsonDecode(response.body);
-        return {'success': false, 'error': errorData['message'] ?? 'Failed to join meeting'};
+        return null;
       }
     } catch (e) {
-      return {'success': false, 'error': 'Network error. Please try again.'};
-    }
-  }
-
-  static Future<Map<String, dynamic>?> getMeetingDetails(String meetingId) async {
-    try {
-      final response = await ApiClient.get('/meetings/$meetingId');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return {'success': true, 'meeting': data};
-      } else {
-        final errorData = jsonDecode(response.body);
-        return {'success': false, 'error': errorData['message'] ?? 'Failed to get meeting details'};
-      }
-    } catch (e) {
-      return {'success': false, 'error': 'Network error. Please try again.'};
-    }
-  }
-
-  static Future<Map<String, dynamic>?> getUserMeetings() async {
-    try {
-      final response = await ApiClient.get('/meetings/user');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return {'success': true, 'meetings': data};
-      } else {
-        final errorData = jsonDecode(response.body);
-        return {'success': false, 'error': errorData['message'] ?? 'Failed to get user meetings'};
-      }
-    } catch (e) {
-      return {'success': false, 'error': 'Network error. Please try again.'};
-    }
-  }
-
-  static Future<Map<String, dynamic>?> endMeeting(String meetingId) async {
-    try {
-      final response = await ApiClient.post('/meetings/$meetingId/end', {});
-
-      if (response.statusCode == 200) {
-        return {'success': true};
-      } else {
-        final errorData = jsonDecode(response.body);
-        return {'success': false, 'error': errorData['message'] ?? 'Failed to end meeting'};
-      }
-    } catch (e) {
-      return {'success': false, 'error': 'Network error. Please try again.'};
+      print('Error fetching LiveKit token: $e');
+      return null;
     }
   }
 }

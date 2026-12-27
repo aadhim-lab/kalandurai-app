@@ -193,7 +193,7 @@ async function enableMfa(userId, code) {
       );
     }
     
-    // Store the recovery codes in database (in a real implementation, this would be encrypted)
+    // Store the recovery codes in database (encrypted in real implementation)
     const recoveryCodesQuery = 'UPDATE users SET mfa_recovery_codes = $1 WHERE id = $2';
     await pool.query(recoveryCodesQuery, [JSON.stringify(recoveryCodes), userId]);
     

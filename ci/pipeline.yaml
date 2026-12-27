@@ -96,4 +96,3 @@ jobs:
       run: |
         # Deployment steps would go here
         echo "Deploying to Kubernetes cluster"
-

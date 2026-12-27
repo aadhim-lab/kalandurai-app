@@ -48,9 +48,9 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
       );
 
       final result = await MeetingService.createMeeting(
-        title: _titleController.text.trim(),
-        date: _selectedDate, // Pass the selected date
-        time: _selectedTime, // Pass the selected time
+        meetingTitle: _titleController.text.trim(),
+        scheduledDate: _selectedDate, // Pass the selected date
+        scheduledTime: _selectedTime, // Pass the selected time
         isScheduled: _isScheduled,
       );
 

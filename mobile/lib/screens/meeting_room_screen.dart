@@ -19,7 +19,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
   bool _isMuted = false;
   bool _isCameraOff = false;
   bool _isScreenSharing = false;
-  List<RemoteParticipant> _participants = [];
+  List<Participant> _participants = [];
 
   @override
   void initState() {
@@ -63,18 +63,62 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
       
       await _room.connect(liveKitUrl, token);
       
-      // Listen for participant updates
-      _room.onParticipantConnected = (participant) {
-        setState(() {
-          _participants.add(participant);
-        });
-      };
-      
-      _room.onParticipantDisconnected = (participant) {
-        setState(() {
-          _participants.removeWhere((p) => p.sid == participant.sid);
-        });
-      };
+      // Listen for participant updates using RoomListener
+      _room.createListener(
+        onParticipantConnected: (participant) {
+          setState(() {
+            _participants.add(participant);
+          });
+        },
+        onParticipantDisconnected: (participant) {
+          setState(() {
+            _participants.removeWhere((p) => p.sid == participant.sid);
+          });
+        },
+        onLocalParticipantConnected: (participant) {
+          // Handle local participant connection
+          setState(() {
+            _participants.add(participant);
+          });
+        },
+        onLocalParticipantDisconnected: (participant) {
+          // Handle local participant disconnection
+          setState(() {
+            _participants.removeWhere((p) => p.sid == participant.sid);
+          });
+        },
+        onParticipantMuteChanged: (participant, isMuted) {
+          // Update participant mute status
+          setState(() {
+            final existingParticipant = _participants.firstWhere(
+              (p) => p.sid == participant.sid,
+              orElse: () => participant,
+            );
+            if (existingParticipant != null) {
+              // Note: In a real implementation, we'd need to track mute state per participant
+              // For now, we'll just update the UI when local participant mutes/unmutes
+              if (participant.sid == _room.localParticipant?.sid) {
+                _isMuted = isMuted;
+              }
+            }
+          });
+        },
+        onParticipantCameraChanged: (participant, isCameraEnabled) {
+          // Update participant camera status
+          setState(() {
+            final existingParticipant = _participants.firstWhere(
+              (p) => p.sid == participant.sid,
+              orElse: () => participant,
+            );
+            if (existingParticipant != null) {
+              // Note: In a real implementation, we'd need to track camera state per participant
+              if (participant.sid == _room.localParticipant?.sid) {
+                _isCameraOff = !isCameraEnabled;
+              }
+            }
+          });
+        },
+      );
       
       // Add local participant
       setState(() {
@@ -102,7 +146,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
     
     // Call actual LiveKit method
     try {
-      _room.localParticipant.setMicrophoneEnabled(!_isMuted);
+      _room.localParticipant!.setMicrophoneEnabled(!_isMuted);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to toggle microphone: $e')),
@@ -125,7 +169,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
     
     // Call actual LiveKit method
     try {
-      _room.localParticipant.setCameraEnabled(!_isCameraOff);
+      _room.localParticipant!.setCameraEnabled(!_isCameraOff);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to toggle camera: $e')),
@@ -149,9 +193,9 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
     // Call actual LiveKit method
     try {
       if (_isScreenSharing) {
-        _room.localParticipant.stopScreenShare();
+        _room.localParticipant?.stopScreenShare();
       } else {
-        _room.localParticipant.startScreenShare();
+        _room.localParticipant?.startScreenShare();
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -204,8 +248,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
                 return VideoWidget(
                   participant: participant,
                   isLocal: participant.sid == _room.localParticipant?.sid,
-                  isMuted: false, // Would be set based on participant state
-                  isCameraOff: false, // Would be set based on participant state
+                  isMuted: participant.audioTrack?.isMuted ?? false,
+                  isCameraOff: participant.videoTrack?.isMuted ?? false,
                 );
               },
             ),

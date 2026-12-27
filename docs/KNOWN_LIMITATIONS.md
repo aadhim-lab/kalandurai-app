@@ -1,10 +1,10 @@
 # Known Limitations: Kalandurai v2
 
 ## Limitations
-- **LiveKit Media Server**: The app relies on LiveKit media server for video and audio streaming. If LiveKit is unavailable, the app may not function correctly.
-- **Database Scalability**: The PostgreSQL database may require scaling for large user bases or high meeting volumes.
-- **Network Latency**: In areas with high network latency, video and audio quality may be affected.
-- **Third-Party Services**: The app uses third-party services for email and MFA. If these services are unavailable, the app may not function correctly.
-- **GDPR Compliance**: While the app supports GDPR data export and deletion, additional steps may be required for full compliance depending on the organization's policies.
-- **Meeting Policies**: Some meeting policies may not be fully customizable and may require additional configuration.
-- **Rollback Procedures**: Rollback procedures may require manual intervention and may not be fully automated.
+- The app currently supports up to 50 participants in a single meeting.
+- The LiveKit media server must be configured and accessible for the app to function properly.
+- The app does not support real-time translation or transcription features.
+- The admin web app does not support advanced analytics or reporting features beyond basic usage reports.
+- The app does not support end-to-end encryption for meetings, relying on LiveKit's TLS for security.
+- The app does not support mobile app push notifications for meeting reminders or updates.
+- The app does not support multi-factor authentication (MFA) for admin users at this time.

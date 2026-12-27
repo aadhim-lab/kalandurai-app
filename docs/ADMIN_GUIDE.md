@@ -3,26 +3,27 @@
 ## Getting Started
 
 ### Accessing the Admin Web App
-1. Log in to the admin web app using your credentials.
-2. Verify your access to the admin interface.
+- Open the admin web app in your browser.
+- Log in using your admin credentials.
 
 ### Managing Users
-1. Navigate to the 'Users' section in the admin web app.
-2. View all users, their roles, and activity status.
-3. Update user roles or deactivate/activate users as needed.
+- View a list of all users in the system.
+- Update user roles and permissions as needed.
+- Deactivate or activate users as required.
 
 ### Managing Meetings
-1. Navigate to the 'Meetings' section in the admin web app.
-2. View live and past meetings with details like title, host, start and end times, and passcode.
-3. Set meeting policies to control features like screen sharing, chat, and recording.
-4. Export usage reports as CSV for analysis.
+- View a list of all meetings, including live and past meetings.
+- View detailed information about each meeting, including the host, participants, and duration.
+- Export usage reports as CSV for analysis.
+
+### Setting Meeting Policies
+- View and update meeting policies to ensure compliance with organizational standards.
+- Set default policies for new meetings.
 
 ### Audit Logs
-1. Navigate to the 'Audit Logs' section in the admin web app.
-2. View logs of admin actions, including user management, meeting management, and policy changes.
-3. Use filters to search for specific actions, users, or time ranges.
+- View audit logs to track admin actions and system events.
+- Use audit logs for compliance and troubleshooting purposes.
 
-### Security and Compliance
-1. Ensure that all admin actions are logged for audit purposes.
-2. Follow GDPR compliance procedures for data export and deletion.
-3. Regularly review and update meeting policies to ensure compliance with organizational standards.
+### Monitoring and Troubleshooting
+- Monitor the health of the backend, admin, and public services using the provided health check endpoints.
+- Use the admin web app to troubleshoot issues and ensure the system is running smoothly.
