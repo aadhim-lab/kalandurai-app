@@ -1,0 +1,644 @@
+openapi: 3.0.3
+info:
+  title: Kalandurai v2 API
+  version: 2.0.0
+  description: Enterprise video meeting application with admin interface and public website
+  contact:
+    name: Kalandurai Team
+    email: support@kalandurai.com
+servers:
+  - url: https://api.kalandurai.com/v2
+    description: Production server
+  - url: http://localhost:3000/v2
+    description: Development server
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Check if the API is running
+      responses:
+        200:
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: OK
+                  timestamp:
+                    type: string
+                    format: date-time
+  /api/auth/signup:
+    post:
+      summary: User signup
+      description: Create a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSignup'
+      responses:
+        201:
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        400:
+          description: Bad request
+        409:
+          description: User already exists
+  /api/auth/login:
+    post:
+      summary: User login
+      description: Authenticate user and return JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLogin'
+      responses:
+        200:
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        401:
+          description: Invalid credentials
+  /api/auth/mfa/setup:
+    post:
+      summary: Setup MFA
+      description: Configure multi-factor authentication for user
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: MFA setup successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret:
+                    type: string
+                  qrCode:
+                    type: string
+        401:
+          description: Unauthorized
+  /api/auth/mfa/verify:
+    post:
+      summary: Verify MFA
+      description: Verify MFA code for user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerify'
+      responses:
+        200:
+          description: MFA verified successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        401:
+          description: Invalid MFA code
+  /api/auth/password/reset:
+    post:
+      summary: Reset password
+      description: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordReset'
+      responses:
+        200:
+          description: Password reset requested
+  /api/auth/logout:
+    post:
+      summary: Logout
+      description: Invalidate user session
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Logged out successfully
+  /api/meetings:
+    post:
+      summary: Create meeting
+      description: Schedule a new meeting
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingCreate'
+      responses:
+        201:
+          description: Meeting created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse'
+        400:
+          description: Bad request
+        401:
+          description: Unauthorized
+    get:
+      summary: Get user meetings
+      description: Retrieve list of meetings for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Meetings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingResponse'
+  /api/meetings/{id}:
+    get:
+      summary: Get meeting details
+      description: Retrieve details of a specific meeting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Meeting details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingResponse'
+        401:
+          description: Unauthorized
+        404:
+          description: Meeting not found
+  /api/meetings/join:
+    post:
+      summary: Join meeting
+      description: Join a scheduled meeting with meeting ID and passcode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingJoin'
+      responses:
+        200:
+          description: Successfully joined meeting
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  meetingId:
+                    type: string
+                  url:
+                    type: string
+        400:
+          description: Bad request
+        401:
+          description: Invalid passcode or meeting not found
+  /api/meetings/{id}/host-action:
+    post:
+      summary: Host action
+      description: Perform host actions like mute, remove participant, lock/unlock meeting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HostAction'
+      responses:
+        200:
+          description: Action performed successfully
+        400:
+          description: Bad request
+        401:
+          description: Unauthorized
+  /api/admin/users:
+    get:
+      summary: Get all users
+      description: Retrieve list of all users (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+  /api/admin/users/{id}:
+    get:
+      summary: Get user by ID
+      description: Retrieve details of a specific user (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: User details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+  /api/admin/users/{id}/role:
+    put:
+      summary: Update user role
+      description: Change role of a specific user (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRoleUpdate'
+      responses:
+        200:
+          description: User role updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+  /api/admin/meetings:
+    get:
+      summary: Get all meetings
+      description: Retrieve list of all meetings (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Meetings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingAdminResponse'
+  /api/admin/meetings/{id}:
+    get:
+      summary: Get meeting details (admin)
+      description: Retrieve detailed information about a specific meeting (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Meeting details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingAdminResponse'
+  /api/admin/reports/usage:
+    get:
+      summary: Get usage report
+      description: Generate usage statistics report (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        200:
+          description: Usage report generated successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsageReport'
+  /api/admin/policies:
+    get:
+      summary: Get meeting policies
+      description: Retrieve current meeting policies (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Meeting policies retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingPolicy'
+    put:
+      summary: Update meeting policy
+      description: Modify a meeting policy (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingPolicyUpdate'
+      responses:
+        200:
+          description: Meeting policy updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPolicy'
+  /api/audit/audit:
+    get:
+      summary: Get audit log entries
+      description: Retrieve audit log entries (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Audit log entries retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLogEntry'
+components:
+  schemas:
+    UserSignup:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        firstName:
+          type: string
+        lastName:
+          type: string
+    UserLogin:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserResponse'
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    MfaVerify:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+    PasswordReset:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+    MeetingCreate:
+      type: object
+      required:
+        - title
+        - scheduledStart
+        - scheduledEnd
+      properties:
+        title:
+          type: string
+        scheduledStart:
+          type: string
+          format: date-time
+        scheduledEnd:
+          type: string
+          format: date-time
+        isLocked:
+          type: boolean
+        isRecorded:
+          type: boolean
+    MeetingJoin:
+      type: object
+      required:
+        - meetingId
+        - passcode
+      properties:
+        meetingId:
+          type: string
+        passcode:
+          type: string
+    MeetingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        meetingId:
+          type: string
+        passcode:
+          type: string
+        hostId:
+          type: integer
+        scheduledStart:
+          type: string
+          format: date-time
+        scheduledEnd:
+          type: string
+          format: date-time
+        actualStart:
+          type: string
+          format: date-time
+        actualEnd:
+          type: string
+          format: date-time
+        isLocked:
+          type: boolean
+        isRecorded:
+          type: boolean
+    MeetingAdminResponse:
+      allOf:
+        - $ref: '#/components/schemas/MeetingResponse'
+        - type: object
+          properties:
+            participantCount:
+              type: integer
+    HostAction:
+      type: object
+      required:
+        - action
+      properties:
+        action:
+          type: string
+          enum:
+            - muteParticipant
+            - removeParticipant
+            - lockMeeting
+            - unlockMeeting
+            - endMeeting
+        userId:
+          type: integer
+    UserRoleUpdate:
+      type: object
+      required:
+        - roleId
+      properties:
+        roleId:
+          type: integer
+    MeetingPolicy:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        defaultValue:
+          type: boolean
+        description:
+          type: string
+    MeetingPolicyUpdate:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: boolean
+    UsageReport:
+      type: object
+      properties:
+        title:
+          type: string
+        hostFirstName:
+          type: string
+        hostLastName:
+          type: string
+        scheduledStart:
+          type: string
+          format: date-time
+        actualStart:
+          type: string
+          format: date-time
+        actualEnd:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: number
+        participantCount:
+          type: integer
+    AuditLogEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        action:
+          type: string
+        details:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
