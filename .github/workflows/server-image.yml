@@ -1,0 +1,33 @@
+name: server-image
+on:
+  push:
+    paths: ["server/**", ".github/workflows/server-image.yml"]
+  workflow_dispatch:
+jobs:
+  test-and-image:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: pg, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+        env: { DATABASE_URL: "postgres://postgres:pg@localhost:5432/test" }
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          push: true
+          tags: |
+            ghcr.io/aadhim-lab/kalandurai-server:latest
+            ghcr.io/aadhim-lab/kalandurai-server:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/aadhim-lab/kalandurai-app

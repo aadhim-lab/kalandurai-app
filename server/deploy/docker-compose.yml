@@ -1,0 +1,40 @@
+# Kalandurai server: its own Docker project on vps5, behind the existing Traefik HTTPS. No host ports.
+services:
+  api:
+    image: ghcr.io/aadhim-lab/kalandurai-server:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://kalandurai:${POSTGRES_PASSWORD}@db:5432/kalandurai
+      JWT_SECRET: ${JWT_SECRET}
+      LIVEKIT_URL: ${LIVEKIT_URL:-wss://livekit.intelliaadhi.io}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.5
+    networks: [internal, web]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=asf-net
+      - traefik.http.routers.kalandurai-api.rule=Host(`kalandurai-api.intelliaadhi.io`)
+      - traefik.http.routers.kalandurai-api.entrypoints=websecure
+      - traefik.http.routers.kalandurai-api.tls.certresolver=letsencrypt
+      - traefik.http.services.kalandurai-api.loadbalancer.server.port=3000
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kalandurai
+      POSTGRES_DB: kalandurai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U kalandurai"], interval: 10s, retries: 10 }
+    mem_limit: 256m
+    cpus: 0.5
+    networks: [internal]
+networks:
+  internal: {}
+  web: { name: asf-net, external: true }
+volumes:
+  dbdata: {}
