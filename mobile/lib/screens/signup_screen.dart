@@ -1,3 +1,4 @@
+import 'package:kalandurai_mobile/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:kalandurai_mobile/services/auth_service.dart';
 import 'package:kalandurai_mobile/screens/login_screen.dart';
@@ -124,7 +125,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter your email';
                   }
-                  if (!RegExp(r'^[^@]+@[^@]+//[^@]+').hasMatch(value)) {
+                  if (!Validators.isValidEmail(value)) {
                     return 'Please enter a valid email address';
                   }
                   return null;

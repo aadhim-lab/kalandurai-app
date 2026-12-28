@@ -1,7 +1,7 @@
 class Validators {
   static bool isValidEmail(String email) {
-    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\. [a-zA-Z]{2,}$');
-    return emailRegex.hasMatch(email);
+    // Same rule as the server: something@something.something, no spaces. Keyboards often add a trailing space.
+    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim());
   }
 
   static bool isValidPassword(String password) {
