@@ -1,6 +1,7 @@
 name: server-image
 on:
   push:
+    branches: ["**"]   # not on the platform's build tags
     paths: ["server/**", ".github/workflows/server-image.yml"]
   workflow_dispatch:
 jobs:
