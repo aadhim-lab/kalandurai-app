@@ -1,27 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalandurai/screens/join_meeting_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(MaterialApp(
-      title: 'Kalandurai Test App',
-      home: Scaffold(
-        appBar: AppBar(title: Text('Kalandurai Test')),
-        body: Center(child: Text('Test App')),
-      ),
-    ));
+  testWidgets('Join screen asks for a meeting ID before joining', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: JoinMeetingScreen()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    expect(find.text('Meeting ID'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Join Meeting'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Please enter a meeting ID'), findsOneWidget);
   });
 }

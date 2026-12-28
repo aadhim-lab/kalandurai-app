@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:livekit_client/livekit_client.dart';
 
 /// Custom video widget for displaying participant streams
 
@@ -7,6 +8,7 @@ class VideoWidget extends StatelessWidget {
   final bool isMuted;
   final bool isCameraOff;
   final String? participantName;
+  final VideoTrack? track;
 
   const VideoWidget({
     Key? key,
@@ -14,6 +16,7 @@ class VideoWidget extends StatelessWidget {
     required this.isMuted,
     required this.isCameraOff,
     this.participantName,
+    this.track,
   }) : super(key: key);
 
   @override
@@ -31,19 +34,15 @@ class VideoWidget extends StatelessWidget {
             width: double.infinity,
             height: double.infinity,
             color: isLocal ? Colors.blue[100] : Colors.grey[200],
-            child: Center(
-              child: isCameraOff
-                  ? Icon(
+            child: track != null && !isCameraOff
+                ? VideoTrackRenderer(track!)
+                : Center(
+                    child: Icon(
                       Icons.videocam_off,
                       size: 48,
                       color: Colors.grey[500],
-                    )
-                  : Icon(
-                      Icons.videocam,
-                      size: 48,
-                      color: Colors.blue[700],
                     ),
-            ),
+                  ),
           ),
           // Participant name overlay
           Positioned(

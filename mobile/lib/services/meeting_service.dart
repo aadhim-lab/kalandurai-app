@@ -1,12 +1,32 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
-/// Service class for meeting-related operations
+import 'package:flutter/material.dart' show TimeOfDay;
+import 'package:kalandurai/services/api_client.dart';
 
+/// Connection details the backend returns when a user may join a meeting.
+///
+/// The LiveKit access token is minted on the server. The app never holds the
+/// LiveKit API key or secret.
+class JoinInfo {
+  final String meetingId;
+  final String token;
+  final String url;
+
+  const JoinInfo({required this.meetingId, required this.token, required this.url});
+}
+
+/// Meeting operations against the Kalandurai backend (see openapi.yaml).
 class MeetingService {
-  static const String _baseUrl = 'http://localhost:3000/api'; // TODO: Replace with actual backend URL
+  /// LiveKit server used when the backend does not send one with the token.
+  static const String defaultLiveKitUrl =
+      String.fromEnvironment('LIVEKIT_URL', defaultValue: 'wss://livekit.intelliaadhi.io');
 
-  /// Creates a new meeting
+  static Map<String, dynamic> _decode(String body) {
+    final decoded = jsonDecode(body);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{'data': decoded};
+  }
+
+  /// POST /api/meetings
   static Future<Map<String, dynamic>?> createMeeting({
     required String meetingTitle,
     DateTime? scheduledDate,
@@ -14,71 +34,66 @@ class MeetingService {
     bool isScheduled = false,
   }) async {
     try {
-      final url = Uri.parse('$_baseUrl/meetings');
-      
-      final body = {
+      DateTime? startsAt;
+      if (isScheduled && scheduledDate != null) {
+        startsAt = DateTime(
+          scheduledDate.year,
+          scheduledDate.month,
+          scheduledDate.day,
+          scheduledTime?.hour ?? 0,
+          scheduledTime?.minute ?? 0,
+        );
+      }
+      final response = await ApiClient.post('/api/meetings', {
         'title': meetingTitle,
-        'scheduledDate': scheduledDate?.toIso8601String(),
-        'scheduledTime': scheduledTime?.format(null),
         'isScheduled': isScheduled,
-      };
-
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 201) {
-        return jsonDecode(response.body);
-      } else {
-        return {'error': 'Failed to create meeting: ${response.body}'};
+        if (startsAt != null) 'scheduledAt': startsAt.toUtc().toIso8601String(),
+      });
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return _decode(response.body);
       }
+      return {'error': 'Could not create the meeting (${response.statusCode}).'};
     } catch (e) {
-      return {'error': 'Error creating meeting: $e'};
+      return {'error': 'Could not reach the server: $e'};
     }
   }
 
-  /// Joins an existing meeting
-  static Future<Map<String, dynamic>?> joinMeeting({
+  /// POST /api/meetings/join. Returns the LiveKit token and server URL.
+  static Future<JoinInfo> joinMeeting({
     required String meetingId,
-    required String passcode,
+    String passcode = '',
   }) async {
-    try {
-      final url = Uri.parse('$_baseUrl/meetings/$meetingId/join');
-      
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'passcode': passcode}),
-      );
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        return {'error': 'Failed to join meeting: ${response.body}'};
-      }
-    } catch (e) {
-      return {'error': 'Error joining meeting: $e'};
+    final response = await ApiClient.post('/api/meetings/join', {
+      'meetingId': meetingId,
+      'meeting_id': meetingId,
+      'passcode': passcode,
+    });
+    if (response.statusCode != 200) {
+      throw Exception(response.statusCode == 401
+          ? 'Wrong meeting ID or passcode.'
+          : 'Could not join the meeting (${response.statusCode}).');
     }
+    final data = _decode(response.body);
+    final token = (data['token'] ?? '').toString();
+    if (token.isEmpty) {
+      throw Exception('The server did not return a meeting token.');
+    }
+    final url = (data['url'] ?? '').toString();
+    return JoinInfo(
+      meetingId: (data['meetingId'] ?? meetingId).toString(),
+      token: token,
+      url: url.isEmpty ? defaultLiveKitUrl : url,
+    );
   }
 
-  /// Gets meeting details
-  static Future<Map<String, dynamic>?> getMeetingDetails({
-    required String meetingId,
-  }) async {
+  /// GET /api/meetings/{id}
+  static Future<Map<String, dynamic>?> getMeetingDetails({required String meetingId}) async {
     try {
-      final url = Uri.parse('$_baseUrl/meetings/$meetingId');
-      
-      final response = await http.get(url);
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        return {'error': 'Failed to get meeting details: ${response.body}'};
-      }
-    } catch (e) {
-      return {'error': 'Error getting meeting details: $e'};
+      final response = await ApiClient.get('/api/meetings/$meetingId');
+      if (response.statusCode == 200) return _decode(response.body);
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 }

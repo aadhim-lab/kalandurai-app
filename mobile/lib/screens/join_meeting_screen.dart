@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kalandurai_mobile/services/meeting_service.dart';
-import 'package:kalandurai_mobile/screens/meeting_room_screen.dart';
+import 'package:kalandurai/screens/meeting_room_screen.dart';
 
 /// Screen for joining meetings by meeting ID
 
@@ -13,6 +12,7 @@ class JoinMeetingScreen extends StatefulWidget {
 
 class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
   final TextEditingController _meetingIdController = TextEditingController();
+  final TextEditingController _passcodeController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
@@ -24,26 +24,21 @@ class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
 
     try {
       final meetingId = _meetingIdController.text.trim();
-      final meeting = await MeetingService.getMeetingById(meetingId);
-
-      if (meeting != null) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => MeetingRoomScreen(meetingId: meetingId),
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MeetingRoomScreen(
+            meetingId: meetingId,
+            passcode: _passcodeController.text.trim(),
           ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Meeting not found')),
-        );
-      }
+        ),
+      );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error joining meeting: $e')),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -74,6 +69,16 @@ class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passcodeController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Passcode (if the meeting has one)',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(

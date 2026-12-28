@@ -67,7 +67,7 @@ class MeetingControls extends StatelessWidget {
           // Raise hand button
           IconButton(
             icon: Icon(
-              isHandRaised ? Icons.handshake : Icons.raise_hand,
+              Icons.back_hand,
               color: isHandRaised ? Colors.yellow : Colors.blue,
             ),
             onPressed: onRaiseHand,
