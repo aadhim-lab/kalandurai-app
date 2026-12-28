@@ -4,7 +4,8 @@ import 'package:kalandurai_mobile/services/api_client.dart';
 
 void main() {
   // Initialize API client with base URL from environment
-  final String baseUrl = String.fromEnvironment('API_BASE_URL',
+  // Must be const: String.fromEnvironment is only read at compile time in a const context.
+  const String baseUrl = String.fromEnvironment('API_BASE_URL',
       defaultValue: 'http://localhost:3000');
   ApiClient.initialize(baseUrl);
   
