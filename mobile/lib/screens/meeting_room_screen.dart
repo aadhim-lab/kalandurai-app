@@ -20,6 +20,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
   bool _isCameraOff = false;
   bool _isScreenSharing = false;
   List<Participant> _participants = [];
+  Map<String, bool> _participantMuteStates = {};
+  Map<String, bool> _participantCameraStates = {};
 
   @override
   void initState() {
@@ -68,61 +70,60 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
         onParticipantConnected: (participant) {
           setState(() {
             _participants.add(participant);
+            // Initialize mute and camera states for new participant
+            _participantMuteStates[participant.sid] = false;
+            _participantCameraStates[participant.sid] = true;
           });
         },
         onParticipantDisconnected: (participant) {
           setState(() {
             _participants.removeWhere((p) => p.sid == participant.sid);
+            // Clean up states for disconnected participant
+            _participantMuteStates.remove(participant.sid);
+            _participantCameraStates.remove(participant.sid);
           });
         },
         onLocalParticipantConnected: (participant) {
           // Handle local participant connection
           setState(() {
+            // Remove any existing local participant and add the new one
+            _participants.removeWhere((p) => p.sid == participant.sid);
             _participants.add(participant);
+            // Initialize states for local participant
+            _participantMuteStates[participant.sid] = false;
+            _participantCameraStates[participant.sid] = true;
           });
         },
         onLocalParticipantDisconnected: (participant) {
           // Handle local participant disconnection
           setState(() {
             _participants.removeWhere((p) => p.sid == participant.sid);
+            _participantMuteStates.remove(participant.sid);
+            _participantCameraStates.remove(participant.sid);
           });
         },
-        onParticipantMuteChanged: (participant, isMuted) {
+        onParticipantMuted: (participant, isMuted) {
           // Update participant mute status
           setState(() {
-            final existingParticipant = _participants.firstWhere(
-              (p) => p.sid == participant.sid,
-              orElse: () => participant,
-            );
-            if (existingParticipant != null) {
-              // Note: In a real implementation, we'd need to track mute state per participant
-              // For now, we'll just update the UI when local participant mutes/unmutes
-              if (participant.sid == _room.localParticipant?.sid) {
-                _isMuted = isMuted;
-              }
-            }
+            _participantMuteStates[participant.sid] = isMuted;
           });
         },
-        onParticipantCameraChanged: (participant, isCameraEnabled) {
+        onParticipantVideoTrackChanged: (participant, videoTrack) {
           // Update participant camera status
           setState(() {
-            final existingParticipant = _participants.firstWhere(
-              (p) => p.sid == participant.sid,
-              orElse: () => participant,
-            );
-            if (existingParticipant != null) {
-              // Note: In a real implementation, we'd need to track camera state per participant
-              if (participant.sid == _room.localParticipant?.sid) {
-                _isCameraOff = !isCameraEnabled;
-              }
-            }
+            _participantCameraStates[participant.sid] = videoTrack != null && !videoTrack.isMuted;
           });
         },
       );
       
       // Add local participant
       setState(() {
-        _participants = [_room.localParticipant];
+        if (_room.localParticipant != null) {
+          _participants.add(_room.localParticipant!);
+          // Initialize states for local participant
+          _participantMuteStates[_room.localParticipant!.sid] = false;
+          _participantCameraStates[_room.localParticipant!.sid] = true;
+        }
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -195,7 +196,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
       if (_isScreenSharing) {
         _room.localParticipant?.stopScreenShare();
       } else {
-        _room.localParticipant?.startScreenShare();
+        _room.startScreenShare(); // Fixed: Call startScreenShare on room object
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -237,7 +238,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
           // Video display area
           Expanded(
             child: GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
@@ -248,8 +249,8 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
                 return VideoWidget(
                   participant: participant,
                   isLocal: participant.sid == _room.localParticipant?.sid,
-                  isMuted: participant.audioTrack?.isMuted ?? false,
-                  isCameraOff: participant.videoTrack?.isMuted ?? false,
+                  isMuted: _participantMuteStates[participant.sid] ?? false,
+                  isCameraOff: !_participantCameraStates[participant.sid] ?? true,
                 );
               },
             ),
@@ -287,7 +288,7 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
                   },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.hand_raised),
+                  icon: const Icon(Icons.gesture),
                   color: Colors.blue,
                   onPressed: () {
                     // Raise hand

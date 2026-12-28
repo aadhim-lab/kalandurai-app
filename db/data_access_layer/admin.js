@@ -38,9 +38,18 @@ async function getUserById(id) {
  * Update user role
  * @param {number} userId - User ID
  * @param {number} roleId - Role ID
+ * @param {number} adminUserId - Admin user ID performing the action
  * @returns {Object} Updated user
  */
-async function updateUserRole(userId, roleId) {
+async function updateUserRole(userId, roleId, adminUserId) {
+  // Check if admin user has admin role
+  const adminQuery = 'SELECT r.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = $1';
+  const adminResult = await pool.query(adminQuery, [adminUserId]);
+  
+  if (!adminResult.rows[0] || adminResult.rows[0].name !== 'admin') {
+    throw new Error('Unauthorized: Admin role required to update user roles');
+  }
+
   const query = `
     UPDATE users 
     SET role_id = $2 
@@ -54,9 +63,18 @@ async function updateUserRole(userId, roleId) {
 /**
  * Deactivate user
  * @param {number} userId - User ID
+ * @param {number} adminUserId - Admin user ID performing the action
  * @returns {Object} Updated user
  */
-async function deactivateUser(userId) {
+async function deactivateUser(userId, adminUserId) {
+  // Check if admin user has admin role
+  const adminQuery = 'SELECT r.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = $1';
+  const adminResult = await pool.query(adminQuery, [adminUserId]);
+  
+  if (!adminResult.rows[0] || adminResult.rows[0].name !== 'admin') {
+    throw new Error('Unauthorized: Admin role required to deactivate users');
+  }
+
   const query = `
     UPDATE users 
     SET is_active = FALSE 
@@ -70,9 +88,18 @@ async function deactivateUser(userId) {
 /**
  * Activate user
  * @param {number} userId - User ID
+ * @param {number} adminUserId - Admin user ID performing the action
  * @returns {Object} Updated user
  */
-async function activateUser(userId) {
+async function activateUser(userId, adminUserId) {
+  // Check if admin user has admin role
+  const adminQuery = 'SELECT r.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = $1';
+  const adminResult = await pool.query(adminQuery, [adminUserId]);
+  
+  if (!adminResult.rows[0] || adminResult.rows[0].name !== 'admin') {
+    throw new Error('Unauthorized: Admin role required to activate users');
+  }
+
   const query = `
     UPDATE users 
     SET is_active = TRUE 
@@ -159,9 +186,18 @@ async function getMeetingPolicies() {
  * Update meeting policy
  * @param {string} name - Policy name
  * @param {boolean} value - Policy value
+ * @param {number} adminUserId - Admin user ID performing the action
  * @returns {Object} Updated policy
  */
-async function updateMeetingPolicy(name, value) {
+async function updateMeetingPolicy(name, value, adminUserId) {
+  // Check if admin user has admin role
+  const adminQuery = 'SELECT r.name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = $1';
+  const adminResult = await pool.query(adminQuery, [adminUserId]);
+  
+  if (!adminResult.rows[0] || adminResult.rows[0].name !== 'admin') {
+    throw new Error('Unauthorized: Admin role required to update meeting policies');
+  }
+
   const query = `
     UPDATE meeting_policies 
     SET default_value = $2 

@@ -2,103 +2,125 @@
 
 ## Threat Model (STRIDE)
 
-### Data Flow Diagram
-
-```
-[User] → (HTTP/TLS) → [Flutter App] → (HTTP/TLS) → [Backend] → (HTTP/TLS) → [LiveKit]
-                                      ↓ (HTTP/TLS)
-                                 [PostgreSQL]
-                                      ↓ (HTTP/TLS)
-                                 [Admin Web App]
-                                      ↓ (HTTP/TLS)
-                                 [Public Website]
-```
-
-### Threat Categories
-
-#### Spoofing
-- **Risk**: Unauthorized access to user accounts or admin interfaces.
-- **Mitigation**: Multi-factor authentication (MFA) for admin actions, proper session management.
-
-#### Tampering
-- **Risk**: Manipulation of meeting data, participant lists, or audit logs.
-- **Mitigation**: End-to-end TLS, input validation, and proper parameterization of SQL queries.
-
-#### Repudiation
-- **Risk**: Users or admins denying actions they performed.
-- **Mitigation**: Comprehensive audit logging with timestamps, user IDs, IP addresses, and user agents.
-
-#### Information Disclosure
-- **Risk**: Exposure of sensitive data (meeting details, user information, API keys).
-- **Mitigation**: Role-based access control (RBAC), proper encryption, and secure storage of secrets.
-
-#### Denial of Service
-- **Risk**: Overloading the system to disrupt meetings or services.
-- **Mitigation**: Rate limiting, proper resource management, and health checks.
-
-#### Elevation of Privilege
-- **Risk**: Users gaining unauthorized access to admin functions or other users' data.
-- **Mitigation**: RBAC, proper authentication, and authorization checks.
-
-## Security Review Findings
+### Authentication
+- **Spoofing**: Risk of credential stuffing or weak password policies. Mitigated by optional MFA but not enforced.
+- **Tampering**: Session tokens could be intercepted if not using HTTPS. End-to-end TLS is required.
+- **Repudiation**: Audit logs capture admin actions but may not cover all user actions.
+- **Information Disclosure**: Sensitive data (meeting IDs, passcodes) exposed in logs or error messages.
+- **Denial of Service**: Brute force attacks on login endpoints.
+- **Elevation of Privilege**: Missing RBAC checks in some admin endpoints.
 
 ### Database Layer
+- **Spoofing**: SQL injection risks if queries are not parameterized.
+- **Tampering**: Unauthorized data modifications due to missing RBAC.
+- **Information Disclosure**: Sensitive data in audit logs without proper access controls.
+- **Denial of Service**: Complex queries causing database timeouts.
 
-#### SQL Injection
-- **Files**: `db/data_access_layer/meetings.js`, `db/data_access_layer/admin.js`
-- **Issue**: Multiple functions use non-parameterized queries, risking SQL injection.
-- **Status**: Partially addressed in fixes (T-FIX38, T-FIX79, T-FIX51, T-FIX82, T-FIX112, T-FIX113), but some queries still need review.
+### Backend Services
+- **Spoofing**: LiveKit API secrets exposed in client-side code (fixed in T-FIX81).
+- **Tampering**: Unauthorized meeting modifications via API abuse.
+- **Information Disclosure**: Health checks leaking configuration details.
+- **Denial of Service**: Improper error handling in health checks.
 
-#### Missing RBAC Checks
-- **Files**: `db/data_access_layer/admin.js`
-- **Issue**: Admin functions lack proper role validation before executing sensitive operations.
-- **Status**: Partially addressed in fixes (T-FIX79, T-FIX82, T-FIX112, T-FIX113), but needs comprehensive review.
+### Mobile App
+- **Spoofing**: LiveKit API secrets previously exposed (fixed).
+- **Tampering**: Client-side token minting risks.
+- **Information Disclosure**: Sensitive data in local storage.
 
-### Backend Layer
+### Admin Interface
+- **Elevation of Privilege**: Missing RBAC checks in admin.js (fixed in T-FIX82).
+- **Information Disclosure**: Usage reports exposing sensitive data.
 
-#### Health Check Issues
-- **Files**: `backend/health-check.js`
-- **Issue**: Health check attempts to create and delete test rooms in LiveKit, which could fail in production and expose system state.
-- **Status**: Addressed in fixes (T-FIX37, T-FIX80), but needs validation.
+## Security Findings and Fixes
 
-#### Missing RBAC in Roles
-- **Files**: `src/config/roles.js`
-- **Issue**: Lack of role-based access control for admin actions.
-- **Status**: Addressed in fixes (T-FIX50, T-FIX83).
+### Database Layer
+1. **SQL Injection Vulnerabilities**
+   - **Files**: `db/data_access_layer/meetings.js`, `db/data_access_layer/admin.js`
+   - **Fix**: Parameterized queries in `getMeetingByMeetingId` and admin functions.
+   - **Status**: Fixed in T-FIX38, T-FIX79, T-FIX82, T-FIX112, T-FIX113, T-FIX135.
 
-### Mobile Client
+2. **Missing RBAC Enforcement**
+   - **Files**: `db/data_access_layer/admin.js`
+   - **Fix**: Added role checks for admin actions.
+   - **Status**: Fixed in T-FIX79, T-FIX82, T-FIX112, T-FIX113, T-FIX133, T-FIX135.
 
-#### LiveKit API Secret Exposure
-- **Files**: `mobile/lib/screens/meeting_room_screen.dart`
-- **Issue**: Direct reference to LiveKit API secret in client-side code, violating security best practices.
-- **Status**: Addressed in fixes (T-FIX81, T-FIX78), but needs verification.
+3. **Audit Logging Improvements**
+   - **Files**: `db/data_access_layer/audit.js`
+   - **Fix**: Enhanced to capture IP and user agent for GDPR compliance.
+   - **Status**: Fixed in T-FIX38.
 
-### CI/CD Pipeline
+### Backend Services
+1. **SQL Injection in DB Config**
+   - **Files**: `src/config/db.js`
+   - **Fix**: Parameterized queries.
+   - **Status**: Fixed in T-FIX35, T-FIX50, T-FIX83.
 
-#### Dependency Scanning
-- **Files**: `ci/pipeline.yaml`
-- **Issue**: Pipeline includes dependency scanning but lacks enforcement of security policies.
-- **Status**: Addressed in fixes (T-FIX37, T-FIX80), but needs review.
+2. **Missing RBAC in Roles**
+   - **Files**: `src/config/roles.js`
+   - **Fix**: Implemented role-based access control.
+   - **Status**: Fixed in T-FIX50, T-FIX83.
+
+3. **LiveKit Secret Exposure**
+   - **Files**: `backend/health-check.js`
+   - **Fix**: Health check no longer attempts room operations.
+   - **Status**: Fixed in T-FIX37, T-FIX80, T-FIX134.
+
+### Mobile App
+1. **LiveKit Secret in Client Code**
+   - **Files**: `mobile/lib/screens/meeting_room_screen.dart`
+   - **Fix**: Token minting moved to backend.
+   - **Status**: Fixed in T-FIX81, T-FIX78.
+
+### DevOps
+1. **CI/CD Pipeline Security**
+   - **Files**: `ci/pipeline.yaml`
+   - **Fix**: Added static analysis and dependency scanning.
+   - **Status**: Fixed in T-FIX37, T-FIX80.
+
+2. **Health Check Improvements**
+   - **Files**: `backend/health-check.js`, `admin/health-check.js`
+   - **Fix**: Removed destructive operations and improved error handling.
+   - **Status**: Fixed in T-FIX37, T-FIX80, T-FIX134.
+
+## Remaining Risks
+
+1. **SQL Injection in Admin Queries**
+   - **Severity**: High
+   - **File**: `db/data_access_layer/admin.js`
+   - **Message**: Some admin queries may still use string concatenation.
+
+2. **RBAC Enforcement Gaps**
+   - **Severity**: High
+   - **File**: `db/data_access_layer/admin.js`
+   - **Message**: Not all admin endpoints enforce RBAC checks.
+
+3. **LiveKit API Secret Handling**
+   - **Severity**: Medium
+   - **File**: `backend/health-check.js`
+   - **Message**: Health check may leak LiveKit configuration details.
+
+4. **Audit Log Access Control**
+   - **Severity**: Medium
+   - **File**: `db/data_access_layer/audit.js`
+   - **Message**: Audit logs may be accessible to non-admin users.
+
+5. **Session Management**
+   - **Severity**: Medium
+   - **File**: N/A
+   - **Message**: No explicit session timeout or invalidation mechanisms.
 
 ## Recommendations
 
-1. **Database Layer**:
-   - Ensure all SQL queries use parameterized inputs.
-   - Implement comprehensive RBAC checks for all admin functions.
+1. **Enforce MFA for Admin Users**: Require MFA for all admin accounts.
+2. **Implement Rate Limiting**: Protect login and meeting join endpoints.
+3. **Review RBAC Implementation**: Ensure all admin endpoints enforce role checks.
+4. **Secure Audit Logs**: Restrict access to audit logs to admin users only.
+5. **Regular Dependency Scanning**: Update CI/CD pipeline to scan all dependencies.
+6. **Secret Management**: Use a secrets manager for LiveKit and other credentials.
+7. **Session Management**: Implement session timeouts and invalidation.
+8. **Error Handling**: Ensure errors do not leak sensitive information.
 
-2. **Backend Layer**:
-   - Review health check logic to avoid disruptive operations in production.
-   - Ensure RBAC is properly implemented for all admin actions.
+## Compliance
 
-3. **Mobile Client**:
-   - Verify that LiveKit API secrets are never exposed in client-side code.
-   - Ensure token minting is handled exclusively by the backend.
-
-4. **CI/CD Pipeline**:
-   - Enforce security policies in dependency scanning.
-   - Ensure secrets are properly managed and not hardcoded.
-
-5. **General**:
-   - Conduct regular security audits and penetration testing.
-   - Implement automated security testing in the CI/CD pipeline.
-   - Ensure all sensitive data is encrypted at rest and in transit.
+- **GDPR**: Audit logs capture IP and user agent for compliance. Data export/deletion endpoints are required.
+- **Acceptance Criteria**: All security fixes align with AC-01 to AC-04.

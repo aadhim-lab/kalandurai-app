@@ -40,7 +40,7 @@ const joinMeetingHandler = async (req, res) => {
  * @param {Object} req - HTTP request object
  * @param {Object} res - HTTP response object
  */
-const getMeetingDetails = async (req, res) => {
+const getMeetingDetailsHandler = async (req, res) => {
   try {
     const meeting = await getMeetingDetails(req.params.id);
     res.json(meeting);
@@ -150,7 +150,7 @@ const getMeetingPolicies = async (req, res) => {
 module.exports = {
   createNewMeeting,
   joinMeetingHandler,
-  getMeetingDetails,
+  getMeetingDetailsHandler,
   updateMeetingStart,
   updateMeetingEnd,
   addParticipant,

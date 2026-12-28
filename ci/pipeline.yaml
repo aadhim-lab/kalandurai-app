@@ -29,7 +29,9 @@ jobs:
         npm install -g snyk
         snyk auth ${{ secrets.SNYK_TOKEN }}
         snyk test --severity-threshold=high
-        snyk monitor
+        snyk monitor --project-name=kalandurai-v2
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
     
     - name: Run static analysis
       run: |

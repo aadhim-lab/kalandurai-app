@@ -3,48 +3,50 @@
 ## Deployment
 
 ### Prerequisites
-- Ensure that the LiveKit WebRTC media server is configured and accessible.
-- Set up PostgreSQL for user, meeting, and admin data.
-- Configure environment variables for backend, admin, and public services.
-- Set up a Kubernetes cluster for orchestration.
+- Ensure that the LiveKit server is configured and accessible at `wss://livekit.intelliaadhi.io`.
+- Set up environment variables for LiveKit API key and secret, as well as the backend and admin URLs.
+- Ensure PostgreSQL is running and accessible with the correct credentials.
 
-### Steps to Deploy
-1. Clone the repository and navigate to the root directory.
-2. Set up the environment variables using `.env.example` as a template.
-3. Build the backend, admin, and public services using the provided Dockerfiles.
-4. Push the Docker images to the container registry.
-5. Deploy the services to the Kubernetes cluster using the provided Kubernetes manifests.
-6. Verify the deployment by checking the health status of the services.
+### Steps
+1. Clone the repository and install dependencies using `npm install`.
+2. Configure the `.env.example` file with the appropriate environment variables.
+3. Build the backend, admin, and public components using the provided Dockerfiles.
+4. Deploy the application to the Kubernetes cluster using the provided Kubernetes manifests.
+5. Verify the deployment by accessing the admin web app and public website.
 
 ## Backup
 
 ### Database Backup
-- Use PostgreSQL tools to back up the database regularly.
-- Ensure that the backup includes all user, meeting, and admin data.
+- Use the PostgreSQL backup tool to create a backup of the database.
+- Store the backup in a secure location with appropriate access controls.
 
-### LiveKit Backup
-- Ensure that the LiveKit media server is backed up regularly.
-- Follow the LiveKit documentation for backup procedures.
+### Application Backup
+- Use Kubernetes tools to create a backup of the application state.
+- Store the backup in a secure location with appropriate access controls.
 
 ## Restore
 
 ### Database Restore
-- Use PostgreSQL tools to restore the database from the latest backup.
-- Ensure that the restore process includes all user, meeting, and admin data.
+- Use the PostgreSQL restore tool to restore the database from a backup.
+- Ensure that the backup is compatible with the current PostgreSQL version.
 
-### LiveKit Restore
-- Follow the LiveKit documentation for restore procedures.
-- Ensure that the LiveKit media server is restored to a working state.
+### Application Restore
+- Use Kubernetes tools to restore the application state from a backup.
+- Ensure that the backup is compatible with the current application version.
 
 ## Rollback
 
-### Rollback Strategy
-- Use versioned Docker images and Kubernetes manifests to roll back to a previous version.
-- Ensure that the rollback process includes restoring the database and LiveKit media server to a previous state.
+### Rollback Process
+- Use the version control system to revert to a previous version of the application.
+- Rebuild and redeploy the application using the previous version's Dockerfiles and Kubernetes manifests.
+- Verify that the rollback was successful by testing the application's functionality.
 
 ## Monitoring
 
-- Monitor the health of the backend, admin, and public services using the provided health check endpoints.
-- Monitor the LiveKit media server for performance and availability.
-- Monitor the PostgreSQL database for performance and availability.
-- Use Kubernetes metrics to monitor the overall health of the cluster.
+- Use Kubernetes monitoring tools to monitor the application's performance and health.
+- Use PostgreSQL monitoring tools to monitor the database's performance and health.
+- Use LiveKit monitoring tools to monitor the video and audio meeting service.
+
+## Health Checks
+- Ensure that the health check endpoints are accessible and return a healthy status.
+- Monitor the health check endpoints regularly to detect and resolve issues promptly.
