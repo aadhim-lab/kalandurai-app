@@ -1,0 +1,17 @@
+{
+  "assets": [
+    {
+      "encoding": {
+        "file": "/tmp/kfix/mobile/.dart_tool/hooks_runner/shared/livekit_ffi/build/livekit_ffi/x86_64-unknown-linux-gnu/liblivekit_ffi.so",
+        "id": "package:livekit_ffi/uniffi:livekit_ffi",
+        "link_mode": {
+          "type": "dynamic_loading_bundle"
+        }
+      },
+      "type": "code_assets/code"
+    }
+  ],
+  "assets_for_linking": {},
+  "status": "success",
+  "timestamp": "2026-12-28 09:22:33.000"
+}

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:kalandurai_mobile/services/auth_service.dart';
 import 'package:kalandurai_mobile/screens/login_screen.dart';
 import 'package:kalandurai_mobile/screens/home_screen.dart';
+import 'package:kalandurai_mobile/theme.dart';
 
-/// Splash screen displayed during app initialization
-
+/// Branded splash while the app checks for a saved sign-in. Hand-written.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
 
@@ -19,49 +19,50 @@ class _SplashScreenState extends State<SplashScreen> {
     _navigateToNextScreen();
   }
 
-  /// Navigates to the appropriate screen based on authentication status
   Future<void> _navigateToNextScreen() async {
-    // Simulate a brief loading time
-    await Future.delayed(const Duration(seconds: 2));
-    
-    final bool isAuthenticated = await AuthService.isAuthenticated();
-    
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => isAuthenticated ? const HomeScreen() : const LoginScreen(),
-        ),
-      );
-    }
+    final results = await Future.wait([
+      AuthService.isAuthenticated(),
+      Future<void>.delayed(const Duration(milliseconds: 1200)),
+    ]);
+    if (!mounted) return;
+    final signedIn = results.first as bool;
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (_, __, ___) => signedIn ? const HomeScreen() : const LoginScreen(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // App logo or branding
-            const Icon(
-              Icons.videocam_rounded,
-              size: 100,
-              color: Colors.blue,
+      body: Container(
+        decoration: const BoxDecoration(gradient: Brand.heroGradient),
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .85, end: 1),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const BrandMark(size: 92),
+                const SizedBox(height: 22),
+                const Text('Kalandurai',
+                    style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                const SizedBox(height: 6),
+                Text('Meet. Talk. Together.',
+                    style: TextStyle(color: Colors.white.withOpacity(.8), fontSize: 15, letterSpacing: 1.2)),
+                const SizedBox(height: 36),
+                const SizedBox(
+                    width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)),
+              ],
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'Kalandurai',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const CircularProgressIndicator(),
-            const SizedBox(height: 20),
-            const Text('Loading...'),
-          ],
+          ),
         ),
       ),
     );

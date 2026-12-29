@@ -1,0 +1,21 @@
+{
+  "assets": {},
+  "config": {
+    "build_asset_types": [
+      "code_assets/code"
+    ],
+    "extensions": {
+      "code_assets": {
+        "link_mode_preference": "dynamic",
+        "target_architecture": "x64",
+        "target_os": "linux"
+      }
+    },
+    "linking_enabled": false
+  },
+  "out_dir_shared": "/tmp/kfix/mobile/.dart_tool/hooks_runner/shared/livekit_ffi/build/",
+  "out_file": "/tmp/kfix/mobile/.dart_tool/hooks_runner/livekit_ffi/6b4ebf10e7/output.json",
+  "package_name": "livekit_ffi",
+  "package_root": "/root/.pub-cache/hosted/pub.dev/livekit_ffi-0.19.0/",
+  "user_defines": {}
+}
