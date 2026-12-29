@@ -32,6 +32,7 @@ class MeetingService {
     DateTime? scheduledDate,
     TimeOfDay? scheduledTime,
     bool isScheduled = false,
+    String passcode = '',
   }) async {
     try {
       DateTime? startsAt;
@@ -48,11 +49,13 @@ class MeetingService {
         'title': meetingTitle,
         'isScheduled': isScheduled,
         if (startsAt != null) 'scheduledAt': startsAt.toUtc().toIso8601String(),
+        if (passcode.isNotEmpty) 'passcode': passcode,
       });
       if (response.statusCode == 201 || response.statusCode == 200) {
         return _decode(response.body);
       }
-      return {'error': 'Could not create the meeting (${response.statusCode}).'};
+      final err = _decode(response.body);
+      return {'error': (err['message'] ?? 'Could not create the meeting (${response.statusCode}).').toString()};
     } catch (e) {
       return {'error': 'Could not reach the server: $e'};
     }
@@ -95,5 +98,18 @@ class MeetingService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// GET /api/meetings: the meetings this user hosts, newest first.
+  static Future<List<Map<String, dynamic>>> listMyMeetings() async {
+    final response = await ApiClient.get('/api/meetings');
+    if (response.statusCode != 200) {
+      throw Exception(response.statusCode == 401
+          ? 'Please sign in again.'
+          : 'Could not load your meetings (${response.statusCode}).');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) return const [];
+    return decoded.whereType<Map<String, dynamic>>().toList();
   }
 }

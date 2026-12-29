@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kalandurai_mobile/services/meeting_service.dart';
+import 'package:kalandurai_mobile/screens/meeting_room_screen.dart';
 
-/// Create meeting screen for scheduling new meetings
-
+/// Create a meeting now or for later, with an optional passcode.
+/// Hand-written: the generated version required a date and time even for "now", had no passcode,
+/// and never showed the new meeting's ID, so nobody could be invited.
 class CreateMeetingScreen extends StatefulWidget {
   const CreateMeetingScreen({Key? key}) : super(key: key);
 
@@ -13,73 +16,85 @@ class CreateMeetingScreen extends StatefulWidget {
 class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
+  final _passcodeController = TextEditingController();
   final _dateController = TextEditingController();
   final _timeController = TextEditingController();
   bool _isScheduled = false;
+  bool _busy = false;
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
 
   @override
   void dispose() {
     _titleController.dispose();
+    _passcodeController.dispose();
     _dateController.dispose();
     _timeController.dispose();
     super.dispose();
   }
 
-  /// Handles creating a new meeting
-  Future<void> _handleCreateMeeting() async {
-    if (_formKey.currentState!.validate()) {
-      // Show loading indicator
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return const AlertDialog(
-            content: Row(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 20),
-                Text('Creating meeting...'),
-              ],
-            ),
-          );
-        },
+  Future<void> _create() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final passcode = _passcodeController.text.trim();
+    final result = await MeetingService.createMeeting(
+      meetingTitle: _titleController.text.trim(),
+      scheduledDate: _selectedDate,
+      scheduledTime: _selectedTime,
+      isScheduled: _isScheduled,
+      passcode: passcode,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result == null || result.containsKey('error')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((result?['error'] ?? 'Could not create the meeting.').toString())),
       );
-
-      final result = await MeetingService.createMeeting(
-        meetingTitle: _titleController.text.trim(),
-        scheduledDate: _selectedDate, // Pass the selected date
-        scheduledTime: _selectedTime, // Pass the selected time
-        isScheduled: _isScheduled,
-      );
-
-      // Close loading dialog
-      Navigator.of(context).pop();
-
-      if (mounted && result != null) {
-        if (result.containsKey('error')) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(result['error']!)),
-          );
-        } else {
-          // Navigate back to home screen on successful creation
-          Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Meeting created successfully')), 
-          );
-        }
-      }
+      return;
+    }
+    final id = (result['meetingId'] ?? result['id']).toString();
+    final startNow = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Meeting created'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Share this meeting ID with the people you invite:'),
+          const SizedBox(height: 8),
+          SelectableText(id, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 2)),
+          if (passcode.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('They will also need the passcode you set.'),
+          ],
+        ]),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: id));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Meeting ID copied')));
+            },
+            child: const Text('Copy ID'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Done')),
+          if (!_isScheduled) FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Start now')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (startNow == true) {
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (_) => MeetingRoomScreen(meetingId: id, passcode: passcode)));
+    } else {
+      Navigator.pop(context, true);
     }
   }
 
-  /// Shows date picker
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+  Future<void> _selectDate() async {
+    final picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
-      lastDate: DateTime(2030),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
     );
     if (picked != null) {
       setState(() {
@@ -89,12 +104,8 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
     }
   }
 
-  /// Shows time picker
-  Future<void> _selectTime(BuildContext context) async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
+  Future<void> _selectTime() async {
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay.now());
     if (picked != null) {
       setState(() {
         _selectedTime = picked;
@@ -103,107 +114,69 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
     }
   }
 
+  String? _required(String? v, String message) => (_isScheduled && (v == null || v.isEmpty)) ? message : null;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create Meeting'),
-        centerTitle: true,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Meeting title field
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Meeting Title',
-                  prefixIcon: Icon(Icons.title),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a meeting title';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Date field
+      appBar: AppBar(title: const Text('Create Meeting'), centerTitle: true),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _titleController,
+              decoration: const InputDecoration(
+                  labelText: 'Meeting title', prefixIcon: Icon(Icons.title), border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter a meeting title' : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _passcodeController,
+              decoration: const InputDecoration(
+                  labelText: 'Passcode (optional)', prefixIcon: Icon(Icons.lock), border: OutlineInputBorder()),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+              validator: (v) => (v != null && v.isNotEmpty && v.length < 4) ? 'Use at least 4 digits' : null,
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Schedule for later'),
+              value: _isScheduled,
+              onChanged: (v) => setState(() => _isScheduled = v),
+            ),
+            if (_isScheduled) ...[
               TextFormField(
                 controller: _dateController,
                 decoration: const InputDecoration(
-                  labelText: 'Date',
-                  prefixIcon: Icon(Icons.calendar_today),
-                  border: OutlineInputBorder(),
-                ),
+                    labelText: 'Date', prefixIcon: Icon(Icons.calendar_today), border: OutlineInputBorder()),
                 readOnly: true,
-                onTap: () => _selectDate(context),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select a date';
-                  }
-                  return null;
-                },
+                onTap: _selectDate,
+                validator: (v) => _required(v, 'Please select a date'),
               ),
               const SizedBox(height: 16),
-
-              // Time field
               TextFormField(
                 controller: _timeController,
                 decoration: const InputDecoration(
-                  labelText: 'Time',
-                  prefixIcon: Icon(Icons.access_time),
-                  border: OutlineInputBorder(),
-                ),
+                    labelText: 'Time', prefixIcon: Icon(Icons.access_time), border: OutlineInputBorder()),
                 readOnly: true,
-                onTap: () => _selectTime(context),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select a time';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Schedule toggle
-              Row(
-                children: [
-                  const Text('Schedule for later'),
-                  Switch(
-                    value: _isScheduled,
-                    onChanged: (value) {
-                      setState(() {
-                        _isScheduled = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Create button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _handleCreateMeeting,
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text('Create Meeting'),
-                ),
+                onTap: _selectTime,
+                validator: (v) => _required(v, 'Please select a time'),
               ),
             ],
-          ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _busy ? null : _create,
+                child: _busy
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(_isScheduled ? 'Schedule meeting' : 'Create meeting'),
+              ),
+            ),
+          ],
         ),
       ),
     );
