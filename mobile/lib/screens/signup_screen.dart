@@ -37,11 +37,12 @@ class _SignupScreenState extends State<SignupScreen> {
         _isLoading = true;
       });
 
+      // Named arguments: the generated call passed these in the wrong order, so the first name was checked as the email.
       final result = await AuthService.signup(
-        _firstNameController.text.trim(),
-        _lastNameController.text.trim(),
-        _emailController.text.trim(),
-        _passwordController.text,
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
       );
 
       setState(() {

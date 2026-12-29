@@ -28,7 +28,7 @@ abstract class AuthService {
     }
   }
 
-  static Future<Map<String, dynamic>?> signup(String email, String password, String firstName, String lastName) async {
+  static Future<Map<String, dynamic>?> signup({required String email, required String password, String firstName = '', String lastName = ''}) async {
     // Validate inputs
     if (!Validators.isValidEmail(email)) {
       return {'error': 'Please enter a valid email address'};
