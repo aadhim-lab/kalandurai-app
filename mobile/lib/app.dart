@@ -6,6 +6,7 @@ import 'package:kalandurai/screens/home_screen.dart';
 import 'package:kalandurai/screens/create_meeting_screen.dart';
 import 'package:kalandurai/screens/join_meeting_screen.dart';
 import 'package:kalandurai/screens/meeting_room_screen.dart';
+import 'package:kalandurai/theme.dart';
 
 void main() {
   runApp(const KalanduraiApp());
@@ -18,10 +19,7 @@ class KalanduraiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Kalandurai',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-      ),
+      theme: Brand.theme(),
       initialRoute: '/',
       routes: {
         '/': (context) => const SplashScreen(),

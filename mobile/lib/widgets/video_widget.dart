@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:kalandurai/theme.dart';
 
-/// Custom video widget for displaying participant streams
-
+/// One participant tile: video (or an initials avatar), name, mic state, raised hand and speaking glow.
+/// Hand-written redesign of the generated tile.
 class VideoWidget extends StatelessWidget {
   final bool isLocal;
   final bool isMuted;
   final bool isCameraOff;
+  final bool isSpeaking;
+  final bool handRaised;
+  final bool isScreenShare;
+  final bool mirror;
   final String? participantName;
   final VideoTrack? track;
 
@@ -15,66 +20,85 @@ class VideoWidget extends StatelessWidget {
     required this.isLocal,
     required this.isMuted,
     required this.isCameraOff,
+    this.isSpeaking = false,
+    this.handRaised = false,
+    this.isScreenShare = false,
+    this.mirror = true,
     this.participantName,
     this.track,
   }) : super(key: key);
 
+  String get _initials {
+    final parts = (participantName ?? '?').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final name = participantName ?? (isLocal ? 'You' : 'Guest');
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
+        color: Brand.nightCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isSpeaking ? Brand.mint : Colors.white.withOpacity(.06), width: isSpeaking ? 2.5 : 1),
+        boxShadow: isSpeaking ? [BoxShadow(color: Brand.mint.withOpacity(.35), blurRadius: 18)] : const [],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Stack(
-        alignment: Alignment.center,
+        fit: StackFit.expand,
         children: [
-          // Video display area
-          Container(
-            width: double.infinity,
-            height: double.infinity,
-            color: isLocal ? Colors.blue[100] : Colors.grey[200],
-            child: track != null && !isCameraOff
-                ? VideoTrackRenderer(track!)
-                : Center(
-                    child: Icon(
-                      Icons.videocam_off,
-                      size: 48,
-                      color: Colors.grey[500],
-                    ),
-                  ),
-          ),
-          // Participant name overlay
-          Positioned(
-            bottom: 8,
-            left: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                participantName ?? (isLocal ? 'You' : 'Participant'),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+          if (track != null && !isCameraOff)
+            VideoTrackRenderer(
+              track!,
+              fit: isScreenShare ? VideoViewFit.contain : VideoViewFit.cover,
+              mirrorMode: isLocal && mirror && !isScreenShare ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+            )
+          else
+            Center(
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Brand.heroGradient),
+                alignment: Alignment.center,
+                child: Text(_initials,
+                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
               ),
             ),
-          ),
-          // Mute indicator
           Positioned(
-            top: 8,
-            right: 8,
-            child: isMuted
-                ? Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.red[700],
-                      shape: BoxShape.circle,
+            left: 10,
+            bottom: 10,
+            right: 10,
+            child: Row(children: [
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.black.withOpacity(.55), borderRadius: BorderRadius.circular(12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                        size: 14, color: isMuted ? Brand.coral : Colors.white),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(isScreenShare ? '$name · screen' : name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
                     ),
-                    child: const Icon(Icons.mic_off, size: 12, color: Colors.white),
-                  )
-                : Container(),
+                  ]),
+                ),
+              ),
+            ]),
           ),
+          if (handRaised)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Brand.warmGradient),
+                child: const Text('✋', style: TextStyle(fontSize: 16)),
+              ),
+            ),
         ],
       ),
     );

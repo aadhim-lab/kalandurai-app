@@ -5,8 +5,9 @@ import 'package:kalandurai_mobile/services/meeting_service.dart';
 import 'package:kalandurai_mobile/screens/create_meeting_screen.dart';
 import 'package:kalandurai_mobile/screens/join_meeting_screen.dart';
 import 'package:kalandurai_mobile/screens/meeting_room_screen.dart';
+import 'package:kalandurai_mobile/theme.dart';
 
-/// Home screen: the meetings you host (loaded from the server) and quick actions.
+/// Home: quick actions and the meetings you host (loaded from the server).
 /// Hand-written: the generated version showed two hard-coded sample meetings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -48,17 +49,78 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _load();
   }
 
+  String get _greeting {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
   String _when(Map<String, dynamic> m) {
     final date = (m['date'] ?? '').toString();
     final time = (m['time'] ?? '').toString();
-    return time.isEmpty ? date : '$date at $time';
+    return time.isEmpty ? date : '$date · $time';
   }
 
-  Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+  Widget _header() {
+    final top = MediaQuery.of(context).padding.top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, top + 14, 12, 26),
+      decoration: const BoxDecoration(
+        gradient: Brand.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const BrandMark(size: 36),
+          const SizedBox(width: 10),
+          const Text('Kalandurai', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+          const Spacer(),
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout_rounded, color: Colors.white),
+            onPressed: () async {
+              await AuthService.logout();
+              if (!mounted) return;
+              Navigator.pushReplacementNamed(context, '/login');
+            },
+          ),
+        ]),
+        const SizedBox(height: 22),
+        Text(_greeting, style: TextStyle(color: Colors.white.withOpacity(.8), fontSize: 15)),
+        const SizedBox(height: 4),
+        const Text('Ready to meet?', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Row(children: [
+            Expanded(
+              child: _ActionTile(
+                icon: Icons.videocam_rounded,
+                label: 'New meeting',
+                gradient: Brand.warmGradient,
+                onTap: () => _open(const CreateMeetingScreen()),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ActionTile(
+                icon: Icons.add_call,
+                label: 'Join',
+                color: Colors.white.withOpacity(.16),
+                onTap: () => _open(const JoinMeetingScreen()),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _list() {
+    if (_loading) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
     if (_error != null) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(children: [
           Text(_error!, textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: _load, child: const Text('Try again')),
@@ -66,87 +128,107 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     if (_meetings.isEmpty) {
-      return const Center(
-        child: Text('No meetings yet.\nTap + to create one, or the phone button to join one.',
-            textAlign: TextAlign.center),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(32, 36, 32, 32),
+        child: Column(children: [
+          Icon(Icons.event_available_rounded, size: 56, color: Brand.violet.withOpacity(.35)),
+          const SizedBox(height: 12),
+          const Text('No meetings yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          const Text('Start a new meeting and share its ID, or join one with an ID you were sent.',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, height: 1.4)),
+        ]),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.builder(
-        itemCount: _meetings.length,
-        itemBuilder: (context, i) {
-          final m = _meetings[i];
-          final id = (m['meetingId'] ?? m['id']).toString();
-          return Card(
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            child: ListTile(
-              title: Text((m['title'] ?? 'Meeting').toString()),
-              subtitle: Text('Meeting ID $id\n${_when(m)}${m['hasPasscode'] == true ? ' · passcode set' : ''}'),
-              isThreeLine: true,
-              onLongPress: () {
-                Clipboard.setData(ClipboardData(text: id));
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Meeting ID copied')));
-              },
-              trailing: IconButton(
-                tooltip: 'Start',
-                icon: const Icon(Icons.play_arrow),
-                onPressed: () => _open(MeetingRoomScreen(meetingId: id)),
-              ),
+    return Column(
+      children: _meetings.map((m) {
+        final id = (m['meetingId'] ?? m['id']).toString();
+        return Card(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onLongPress: () {
+              Clipboard.setData(ClipboardData(text: id));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Meeting ID copied')));
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+              child: Row(children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(color: Brand.violet.withOpacity(.1), borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(Icons.video_call_rounded, color: Brand.violet),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text((m['title'] ?? 'Meeting').toString(),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 3),
+                    Text('ID $id${m['hasPasscode'] == true ? ' · 🔒' : ''}',
+                        style: const TextStyle(color: Colors.black54, letterSpacing: .4)),
+                    Text(_when(m), style: const TextStyle(color: Colors.black45, fontSize: 12.5)),
+                  ]),
+                ),
+                FilledButton(
+                  onPressed: () => _open(MeetingRoomScreen(meetingId: id)),
+                  child: const Text('Start'),
+                ),
+              ]),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }).toList(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kalandurai'),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await AuthService.logout();
-              if (!mounted) return;
-              Navigator.pushReplacementNamed(context, '/login');
-            },
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: EdgeInsets.zero,
           children: [
-            const Text('My meetings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            Expanded(child: _body()),
+            _header(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+              child: Text('My meetings', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            ),
+            _list(),
+            const SizedBox(height: 24),
           ],
         ),
       ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FloatingActionButton(
-            heroTag: 'create',
-            tooltip: 'Create meeting',
-            onPressed: () => _open(const CreateMeetingScreen()),
-            child: const Icon(Icons.add),
-          ),
-          const SizedBox(height: 16),
-          FloatingActionButton(
-            heroTag: 'join',
-            tooltip: 'Join meeting',
-            onPressed: () => _open(const JoinMeetingScreen()),
-            child: const Icon(Icons.call),
-          ),
-        ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Gradient? gradient;
+  final Color? color;
+  final VoidCallback onTap;
+  const _ActionTile({required this.icon, required this.label, required this.onTap, this.gradient, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Ink(
+          height: 92,
+          decoration: BoxDecoration(gradient: gradient, color: color, borderRadius: BorderRadius.circular(20)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: Colors.white, size: 30),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+          ]),
+        ),
       ),
     );
   }
