@@ -5,7 +5,10 @@ import 'package:kalandurai/theme.dart';
 
 /// Join a meeting by its ID and optional passcode. Hand-written redesign.
 class JoinMeetingScreen extends StatefulWidget {
-  const JoinMeetingScreen({Key? key}) : super(key: key);
+  /// Filled in when the screen is opened from a meeting link.
+  final String initialMeetingId;
+
+  const JoinMeetingScreen({Key? key, this.initialMeetingId = ''}) : super(key: key);
 
   @override
   State<JoinMeetingScreen> createState() => _JoinMeetingScreenState();
@@ -15,6 +18,12 @@ class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
   final TextEditingController _meetingIdController = TextEditingController();
   final TextEditingController _passcodeController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _meetingIdController.text = widget.initialMeetingId;
+  }
 
   @override
   void dispose() {
@@ -52,7 +61,7 @@ class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
                 const Icon(Icons.groups_rounded, color: Colors.white, size: 40),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Text('Ask the host for the 10-digit meeting ID, and the passcode if they set one.',
+                  child: Text('Open the invite link, or type the 10-digit meeting ID. People the host added need no passcode.',
                       style: TextStyle(color: Colors.white.withOpacity(.92), height: 1.4)),
                 ),
               ]),
@@ -75,7 +84,7 @@ class _JoinMeetingScreenState extends State<JoinMeetingScreen> {
               obscureText: true,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
-                  labelText: 'Passcode (if the meeting has one)', prefixIcon: Icon(Icons.lock_outline_rounded)),
+                  labelText: 'Passcode (if you were given one)', prefixIcon: Icon(Icons.lock_outline_rounded)),
             ),
             const SizedBox(height: 28),
             ElevatedButton(onPressed: _joinMeeting, child: const Text('Join Meeting')),

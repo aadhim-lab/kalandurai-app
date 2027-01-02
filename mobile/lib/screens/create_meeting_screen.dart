@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kalandurai_mobile/services/meeting_service.dart';
 import 'package:kalandurai_mobile/screens/meeting_room_screen.dart';
+import 'package:kalandurai_mobile/screens/meeting_people_screen.dart';
+import 'package:kalandurai_mobile/services/invite_share.dart';
 
 /// Create a meeting now or for later, with an optional passcode.
 /// Hand-written: the generated version required a date and time even for "now", had no passcode,
@@ -53,27 +55,54 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
       return;
     }
     final id = (result['meetingId'] ?? result['id']).toString();
+    final title = (result['title'] ?? _titleController.text.trim()).toString();
+    final link = result['link']?.toString();
     final startNow = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text('Meeting created'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Share this meeting ID with the people you invite:'),
+          const Text('Send the invite, or add people who use Kalandurai:'),
           const SizedBox(height: 8),
-          SelectableText(id, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 2)),
+          SelectableText(InviteShare.spacedId(id),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 2)),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => InviteShare.share(meetingId: id, title: title, link: link, passcode: passcode),
+                icon: const Icon(Icons.share_rounded, size: 18),
+                label: const Text('Share'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                    builder: (_) => MeetingPeopleScreen(meetingId: id, title: title, link: link, passcode: passcode),
+                  ),
+                ),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: const Text('Add people'),
+              ),
+            ),
+          ]),
           if (passcode.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            const Text('They will also need the passcode you set.'),
+            const SizedBox(height: 10),
+            const Text('People you add join without the passcode. Others need it; it is in the shared invite.',
+                style: TextStyle(fontSize: 12.5, color: Colors.black54)),
           ],
         ]),
         actions: [
           TextButton(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: id));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Meeting ID copied')));
+              Clipboard.setData(ClipboardData(text: InviteShare.text(meetingId: id, title: title, link: link, passcode: passcode)));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invite copied')));
             },
-            child: const Text('Copy ID'),
+            child: const Text('Copy'),
           ),
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Done')),
           if (!_isScheduled) FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Start now')),
@@ -82,8 +111,8 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
     );
     if (!mounted) return;
     if (startNow == true) {
-      Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => MeetingRoomScreen(meetingId: id, passcode: passcode)));
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => MeetingRoomScreen(meetingId: id, passcode: passcode, title: title, link: link)));
     } else {
       Navigator.pop(context, true);
     }

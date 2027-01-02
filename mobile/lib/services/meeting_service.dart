@@ -112,4 +112,33 @@ class MeetingService {
     if (decoded is! List) return const [];
     return decoded.whereType<Map<String, dynamic>>().toList();
   }
+
+  /// POST /api/meetings/{id}/invite. Adds people who already use Kalandurai; returns the emails that have
+  /// no account yet in `notOnKalandurai`, so the app can send them the link instead.
+  static Future<Map<String, dynamic>> addPeople({required String meetingId, required List<String> emails}) async {
+    final response = await ApiClient.post('/api/meetings/$meetingId/invite', {'emails': emails});
+    final data = _decode(response.body);
+    if (response.statusCode != 200) {
+      throw Exception((data['message'] ?? 'Could not add people (${response.statusCode}).').toString());
+    }
+    return data;
+  }
+
+  /// GET /api/meetings/{id}/people: the host and the people added to the meeting.
+  static Future<Map<String, dynamic>> people(String meetingId) async {
+    final response = await ApiClient.get('/api/meetings/$meetingId/people');
+    final data = _decode(response.body);
+    if (response.statusCode != 200) {
+      throw Exception((data['message'] ?? 'Could not load people (${response.statusCode}).').toString());
+    }
+    return data;
+  }
+
+  /// DELETE /api/meetings/{id}/people/{email}. Host only.
+  static Future<void> removePerson(String meetingId, String email) async {
+    final response = await ApiClient.delete('/api/meetings/$meetingId/people/${Uri.encodeComponent(email)}');
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception((_decode(response.body)['message'] ?? 'Could not remove (${response.statusCode}).').toString());
+    }
+  }
 }

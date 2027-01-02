@@ -5,9 +5,12 @@ import 'package:kalandurai_mobile/services/meeting_service.dart';
 import 'package:kalandurai_mobile/screens/create_meeting_screen.dart';
 import 'package:kalandurai_mobile/screens/join_meeting_screen.dart';
 import 'package:kalandurai_mobile/screens/meeting_room_screen.dart';
+import 'package:kalandurai_mobile/screens/meeting_people_screen.dart';
+import 'package:kalandurai_mobile/services/invite_share.dart';
+import 'package:kalandurai_mobile/services/deep_links.dart';
 import 'package:kalandurai_mobile/theme.dart';
 
-/// Home: quick actions and the meetings you host (loaded from the server).
+/// Home: quick actions, the meetings you host and the meetings people added you to (loaded from the server).
 /// Hand-written: the generated version showed two hard-coded sample meetings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -25,6 +28,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    DeepLinks.pendingMeeting.addListener(_openLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openLink());
+  }
+
+  @override
+  void dispose() {
+    DeepLinks.pendingMeeting.removeListener(_openLink);
+    super.dispose();
+  }
+
+  /// A meeting link was tapped: open Join with its ID filled in.
+  void _openLink() {
+    final id = DeepLinks.pendingMeeting.value;
+    if (id == null || !mounted) return;
+    DeepLinks.pendingMeeting.value = null;
+    _open(JoinMeetingScreen(initialMeetingId: id));
   }
 
   Future<void> _load() async {
@@ -135,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           const Text('No meetings yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          const Text('Start a new meeting and share its ID, or join one with an ID you were sent.',
+          const Text('Start a new meeting and share its link, or join one with an ID you were sent. Meetings people add you to show up here too.',
               textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, height: 1.4)),
         ]),
       );
@@ -143,37 +162,61 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       children: _meetings.map((m) {
         final id = (m['meetingId'] ?? m['id']).toString();
+        final title = (m['title'] ?? 'Meeting').toString();
+        final link = m['link']?.toString();
+        final invited = m['role'] == 'invited';
         return Card(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
             onLongPress: () {
-              Clipboard.setData(ClipboardData(text: id));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Meeting ID copied')));
+              Clipboard.setData(ClipboardData(text: InviteShare.text(meetingId: id, title: title, link: link)));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invite copied')));
             },
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+              padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
               child: Row(children: [
                 Container(
                   width: 46,
                   height: 46,
-                  decoration: BoxDecoration(color: Brand.violet.withOpacity(.1), borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.video_call_rounded, color: Brand.violet),
+                  decoration: BoxDecoration(
+                      color: (invited ? Brand.sunset : Brand.violet).withOpacity(.12),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Icon(invited ? Icons.mark_email_unread_rounded : Icons.video_call_rounded,
+                      color: invited ? Brand.sunset : Brand.violet),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((m['title'] ?? 'Meeting').toString(),
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 3),
-                    Text('ID $id${m['hasPasscode'] == true ? ' · 🔒' : ''}',
-                        style: const TextStyle(color: Colors.black54, letterSpacing: .4)),
+                    Text(
+                        invited
+                            ? 'Invited by ${(m['host'] ?? 'the host').toString()}'
+                            : 'ID ${InviteShare.spacedId(id)}${m['hasPasscode'] == true ? ' · 🔒' : ''}',
+                        style: const TextStyle(color: Colors.black54, letterSpacing: .3)),
                     Text(_when(m), style: const TextStyle(color: Colors.black45, fontSize: 12.5)),
                   ]),
                 ),
                 FilledButton(
-                  onPressed: () => _open(MeetingRoomScreen(meetingId: id)),
-                  child: const Text('Start'),
+                  style: invited ? FilledButton.styleFrom(backgroundColor: Brand.sunset) : null,
+                  onPressed: () => _open(MeetingRoomScreen(meetingId: id, title: title, link: link, isHost: !invited)),
+                  child: Text(invited ? 'Join' : 'Start'),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'More',
+                  onSelected: (v) {
+                    if (v == 'share') {
+                      InviteShare.share(meetingId: id, title: title, link: link);
+                    } else {
+                      _open(MeetingPeopleScreen(meetingId: id, title: title, link: link, isHost: !invited));
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'share', child: ListTile(leading: Icon(Icons.share_rounded), title: Text('Share invite'))),
+                    PopupMenuItem(
+                        value: 'people', child: ListTile(leading: Icon(Icons.group_add_rounded), title: Text('Add people'))),
+                  ],
                 ),
               ]),
             ),
@@ -194,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _header(),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
-              child: Text('My meetings', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              child: Text('Meetings', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             ),
             _list(),
             const SizedBox(height: 24),

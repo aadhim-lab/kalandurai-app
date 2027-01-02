@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show Helper;
 import 'package:livekit_client/livekit_client.dart';
+import 'package:kalandurai/screens/meeting_people_screen.dart';
 import 'package:kalandurai/services/meeting_service.dart';
 import 'package:kalandurai/theme.dart';
 import 'package:kalandurai/widgets/video_widget.dart';
@@ -19,8 +20,13 @@ import 'package:kalandurai/widgets/video_widget.dart';
 class MeetingRoomScreen extends StatefulWidget {
   final String meetingId;
   final String passcode;
+  final String title;
+  final String? link;
+  final bool isHost;
 
-  const MeetingRoomScreen({Key? key, required this.meetingId, this.passcode = ''}) : super(key: key);
+  const MeetingRoomScreen(
+      {Key? key, required this.meetingId, this.passcode = '', this.title = '', this.link, this.isHost = true})
+      : super(key: key);
 
   @override
   State<MeetingRoomScreen> createState() => _MeetingRoomScreenState();
@@ -361,6 +367,21 @@ class _MeetingRoomScreenState extends State<MeetingRoomScreen> {
             ]),
           ),
         const Spacer(),
+        IconButton(
+          tooltip: 'Invite people',
+          icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MeetingPeopleScreen(
+                  meetingId: widget.meetingId,
+                  title: widget.title,
+                  link: widget.link,
+                  passcode: widget.passcode,
+                  isHost: widget.isHost),
+            ),
+          ),
+        ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: Colors.white.withOpacity(.08), borderRadius: BorderRadius.circular(14)),

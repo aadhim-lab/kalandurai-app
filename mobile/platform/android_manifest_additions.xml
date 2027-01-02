@@ -12,4 +12,13 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
     </application>
+    <!-- Meeting links: the invite page opens kalandurai://join?meetingId=... in the app. -->
+    <main-activity>
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="kalandurai" android:host="join" />
+        </intent-filter>
+    </main-activity>
 </manifest>
