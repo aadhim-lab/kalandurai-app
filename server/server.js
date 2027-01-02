@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 const { AccessToken } = require('livekit-server-sdk');
+const { migrateChat, createChat } = require('./chat');
 
 const env = (k, d) => process.env[k] ?? d;
 const JWT_SECRET = env('JWT_SECRET');
@@ -46,6 +47,7 @@ async function migrate() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (meeting_id, user_id));
     CREATE INDEX IF NOT EXISTS meeting_invites_user ON meeting_invites(user_id, created_at DESC);`);
+  await migrateChat(pool);
 }
 
 const app = express();
@@ -263,6 +265,25 @@ ${m ? `<h1>${esc(m.title)}</h1><p>Hosted by ${esc(fullName(m))}</p><div class="i
     : '<h1>Meeting not found</h1><p>Check the link with the person who sent it.</p>'}</div></body></html>`);
 }));
 
+// Chat (chat.js). A call from a chat creates a meeting and adds every member.
+async function createMeeting(hostId, title) {
+  for (let i = 0; i < 5; i += 1) {
+    const r = await pool.query(
+      `INSERT INTO meetings (code, title, host_id) VALUES ($1,$2,$3) ON CONFLICT (code) DO NOTHING RETURNING *`,
+      [newCode(), String(title).slice(0, 200), hostId]);
+    if (r.rows[0]) return r.rows[0];
+  }
+  throw new Error('Could not create the meeting.');
+}
+async function inviteToMeeting(meetingId, userIds, byId) {
+  for (const uid of userIds) {
+    await pool.query(`INSERT INTO meeting_invites (meeting_id, user_id, invited_by) VALUES ($1,$2,$3)
+                      ON CONFLICT DO NOTHING`, [meetingId, uid, byId]);
+  }
+}
+const chat = createChat({ pool, requireUser, wrap, bad, EMAIL, JWT_SECRET, fullName, createMeeting, inviteToMeeting, meetingOut });
+app.use('/api/chats', chat.router);
+
 app.use((_req, res) => bad(res, 404, 'Not found.'));
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
@@ -270,7 +291,7 @@ app.use((err, _req, res, _next) => {
   bad(res, err.status && err.status < 500 ? err.status : 500, err.status && err.status < 500 ? err.message : 'Something went wrong.');
 });
 
-module.exports = { app, migrate, pool };
+module.exports = { app, migrate, pool, attachRealtime: chat.attach };
 
 if (require.main === module) {
   if (!JWT_SECRET || JWT_SECRET.length < 32) {
@@ -281,6 +302,7 @@ if (require.main === module) {
     .then(() => {
       const port = Number(env('PORT', 3000));
       const server = app.listen(port, () => console.log(JSON.stringify({ level: 'info', msg: `listening on ${port}` })));
+      chat.attach(server);
       const stop = () => server.close(() => pool.end().then(() => process.exit(0)));
       process.on('SIGTERM', stop);
       process.on('SIGINT', stop);

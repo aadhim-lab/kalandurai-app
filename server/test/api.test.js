@@ -15,7 +15,7 @@ const call = async (method, path, body, token) => {
 };
 
 test.before(async () => {
-  await pool.query('DROP TABLE IF EXISTS meeting_invites, meetings, users');
+  await pool.query('DROP TABLE IF EXISTS message_reactions, messages, chat_members, chats, meeting_invites, meetings, users');
   await migrate();
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
