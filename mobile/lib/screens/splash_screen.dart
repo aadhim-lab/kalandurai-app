@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kalandurai_mobile/services/auth_service.dart';
 import 'package:kalandurai_mobile/screens/login_screen.dart';
-import 'package:kalandurai_mobile/screens/home_screen.dart';
+import 'package:kalandurai_mobile/screens/main_shell.dart';
 import 'package:kalandurai_mobile/theme.dart';
 
 /// Branded splash while the app checks for a saved sign-in. Hand-written.
@@ -30,7 +30,7 @@ class _SplashScreenState extends State<SplashScreen> {
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (_, __, ___) => signedIn ? const HomeScreen() : const LoginScreen(),
+        pageBuilder: (_, __, ___) => signedIn ? const MainShell() : const LoginScreen(),
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ),
     );

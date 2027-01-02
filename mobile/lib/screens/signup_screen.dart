@@ -2,7 +2,7 @@ import 'package:kalandurai_mobile/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:kalandurai_mobile/services/auth_service.dart';
 import 'package:kalandurai_mobile/screens/login_screen.dart';
-import 'package:kalandurai_mobile/screens/home_screen.dart';
+import 'package:kalandurai_mobile/screens/main_shell.dart';
 import 'package:kalandurai_mobile/theme.dart';
 
 /// Create an account. Hand-written redesign of the generated screen (same sign-up logic).
@@ -48,7 +48,7 @@ class _SignupScreenState extends State<SignupScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['error']!)));
     } else {
       Navigator.pushAndRemoveUntil(
-          context, MaterialPageRoute(builder: (context) => const HomeScreen()), (route) => false);
+          context, MaterialPageRoute(builder: (context) => const MainShell()), (route) => false);
     }
   }
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kalandurai/screens/splash_screen.dart';
 import 'package:kalandurai/screens/login_screen.dart';
 import 'package:kalandurai/screens/signup_screen.dart';
-import 'package:kalandurai/screens/home_screen.dart';
+import 'package:kalandurai/screens/main_shell.dart';
 import 'package:kalandurai/screens/create_meeting_screen.dart';
 import 'package:kalandurai/screens/join_meeting_screen.dart';
 import 'package:kalandurai/screens/meeting_room_screen.dart';
@@ -25,7 +25,7 @@ class KalanduraiApp extends StatelessWidget {
         '/': (context) => const SplashScreen(),
         '/login': (context) => const LoginScreen(),
         '/signup': (context) => const SignupScreen(),
-        '/home': (context) => const HomeScreen(),
+        '/home': (context) => const MainShell(),
         '/create_meeting': (context) => const CreateMeetingScreen(),
         '/join_meeting': (context) => const JoinMeetingScreen(),
         '/meeting_room': (context) {

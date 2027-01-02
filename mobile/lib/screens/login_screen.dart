@@ -2,7 +2,7 @@ import 'package:kalandurai_mobile/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:kalandurai_mobile/services/auth_service.dart';
 import 'package:kalandurai_mobile/screens/signup_screen.dart';
-import 'package:kalandurai_mobile/screens/home_screen.dart';
+import 'package:kalandurai_mobile/screens/main_shell.dart';
 import 'package:kalandurai_mobile/theme.dart';
 
 /// Sign in. Hand-written redesign of the generated screen (same sign-in logic).
@@ -37,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (result.containsKey('error')) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['error']!)));
     } else {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MainShell()));
     }
   }
 
